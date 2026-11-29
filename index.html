@@ -157,7 +157,7 @@
                     <div class="filter-controls">
                         <select id="countryFilter" aria-label="Filter by country"><option value="">All countries</option></select>
                         <select id="decadeFilter" aria-label="Filter by decade"><option value="">All decades</option></select>
-                        <select id="scoreFilter" aria-label="Filter by score"><option value="">All ratings</option><option value="90">90+ points</option><option value="80">80+ points</option><option value="70">70+ points</option><option value="60">60+ points</option></select>
+                        <select id="scoreFilter" aria-label="Filter by score"><option value="">All ratings</option><option value="90-100">90–100 points · Excellent</option><option value="80-90">80–under 90 points · Very good</option><option value="70-80">70–under 80 points · Good</option><option value="60-70">60–under 70 points · Average</option><option value="0-60">0–under 60 points · Below average</option></select>
                         <button type="button" id="favoritesFilterBtn" class="favorites-filter" aria-pressed="false">♡ Favorites only</button>
                     </div>
                     <div class="filter-result" id="filterResult" aria-live="polite"></div>
@@ -609,7 +609,9 @@
         const kw = searchInput.value.trim().toLowerCase();
         const country = countryFilter.value;
         const decade = decadeFilter.value;
-        const minScore = scoreFilter.value === '' ? null : Number(scoreFilter.value);
+        const scoreRange = scoreFilter.value
+            ? scoreFilter.value.split('-').map(Number)
+            : null;
         let visible = 0;
         for (const card of reviewsGrid.children) {
             const item = reviewsById.get(card.dataset.id);
@@ -617,7 +619,12 @@
             const matches = (!kw || card.dataset.search.includes(kw))
                 && (!country || getMovieCountries(item.country).includes(country))
                 && (!decade || getMovieDecade(item.year) === decade)
-                && (minScore === null || (Number(item.score) || 0) >= minScore)
+                && (!scoreRange || (
+                    Number(item.score) >= scoreRange[0] &&
+                    (scoreRange[0] === 90
+                        ? Number(item.score) <= scoreRange[1]
+                        : Number(item.score) < scoreRange[1])
+                ))
                 && (!favoritesOnly || item.favorite === true);
             card.hidden = !matches;
             if (matches) visible++;
@@ -625,7 +632,7 @@
         filterResult.textContent = `Showing ${visible} of ${currentReviews.length} movies`;
         if (visible === 0) {
             emptyState.textContent = currentReviews.length
-                ? (favoritesOnly && !kw && !country && !decade && minScore === null
+                ? (favoritesOnly && !kw && !country && !decade && scoreRange === null
                     ? 'Chưa có phim yêu thích. Hãy nhấn ♡ trên một bộ phim để thêm vào Favorites.'
                     : 'Không tìm thấy phim phù hợp với bộ lọc hiện tại.')
                 : 'Chưa có phim nào. Bấm "+ Add Movie" để thêm phim đầu tiên!';
