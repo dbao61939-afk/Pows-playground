@@ -401,6 +401,11 @@
  .vinyl-card-disc{width:min(100%,98px)}
 }
 
+/* Trạng thái nút điều khiển nhạc */
+.music-player-controls{position:relative;z-index:6}
+.music-control-btn,.music-play-btn{display:inline-grid;place-items:center;transition:transform .18s ease,background .2s ease,opacity .2s ease,box-shadow .2s ease;user-select:none;-webkit-tap-highlight-color:transparent}
+.music-control-btn:active:not(:disabled),.music-play-btn:active:not(:disabled){transform:scale(.92)}
+.music-control-btn:disabled,.music-play-btn:disabled{opacity:.38;cursor:not-allowed;transform:none;box-shadow:none}
 </style>
 </head>
 <body>
@@ -1490,398 +1495,689 @@
 
 <script id="pow-vinyl-music-app">
 (() => {
- const $ = id => document.getElementById(id);
- const dbName = "pows-playground-vinyl-library", storeName = "tracks";
- const audio = $("musicAudio"), grid = $("vinylLibraryGrid");
- let draggedTrackId=null;
- let tracks = [], currentIndex = -1, coverDraft = null, toastTimer, externalPlaying = false;
- const detectMusicLink = raw => {
-   let u; try { u = new URL(raw.trim()); } catch (_) { return null; }
-   if (!["http:","https:"].includes(u.protocol)) return null;
-   const host = u.hostname.toLowerCase().replace(/^www\./,"");
-   const path = decodeURIComponent(u.pathname);
-   const result = (provider, embedUrl="") => ({provider, embedUrl, externalUrl:u.href});
-   // Direct audio file URL.
-   if (/\.(mp3|wav|m4a|ogg|flac|aac)(?:$|\/)/i.test(u.pathname)) {
-     return {provider:"Audio URL",direct:u.href,externalUrl:u.href};
-   }
-   // Spotify full URLs and short share URLs.
-   if (/(^|\.)spotify\.com$/.test(host) || host==="spotify.link" || host==="spoti.fi") {
-     const m=path.match(/\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/i);
-     return result("Spotify",m?`https://open.spotify.com/embed/${m[1].toLowerCase()}/${m[2]}`:"");
-   }
-   // SoundCloud, including its mobile and short-link domains.
-   if (/(^|\.)soundcloud\.com$/.test(host) || host==="on.soundcloud.com") {
-     const isShort=host==="on.soundcloud.com";
-     const emb=!isShort && path.split("/").filter(Boolean).length>=2
-       ? `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.href)}&auto_play=false&visual=true&show_comments=false`
-       : "";
-     return result("SoundCloud",emb);
-   }
-   // Zing MP3: tolerate canonical song pages, album pages, and embed links.
-   if (host==="zingmp3.vn" || host==="mp3.zing.vn" || host.endsWith(".zingmp3.vn")) {
-     const m=path.match(/\/(?:bai-hat|album|playlist|video-clip|embed\/song|embed\/album)\/.*?\/?(ZW[A-Za-z0-9]{6,}|[A-Za-z0-9]{8,})(?:\.html)?\/?$/i)
-       || path.match(/\/embed\/(?:song|album)\/([A-Za-z0-9]+)/i);
-     const id=m && m[m.length-1];
-     const type=/\/(?:album|playlist|embed\/album)\//i.test(path)?"album":"song";
-     return result("Zing MP3",id?`https://zingmp3.vn/embed/${type}/${id}?start=false`:"");
-   }
-   // YouTube, YouTube Music, youtu.be, Shorts, live streams, and playlists.
-   if (host==="youtube.com" || host==="m.youtube.com" || host==="music.youtube.com" || host==="youtu.be" || host==="youtube-nocookie.com") {
-     let id="";
-     if(host==="youtu.be") id=path.split("/").filter(Boolean)[0]||"";
-     else if(path==="/watch") id=u.searchParams.get("v")||"";
-     else {const m=path.match(/\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{6,})/);id=m?m[1]:"";}
-     if(id && /^[A-Za-z0-9_-]{6,}$/.test(id)) return result("YouTube",`https://www.youtube.com/embed/${id}?playsinline=1&rel=0&enablejsapi=1`);
-     const list=u.searchParams.get("list");
-     if(list) return result("YouTube",`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}`);
-     return result("YouTube","");
-   }
-   return null;
- };
- // Lấy metadata công khai từ oEmbed; không cần API key.
- const getMusicMetadata = async (url, provider) => {
-   const endpoints = {
-     YouTube: `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`,
-     SoundCloud: `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`,
-     Spotify: `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`
-   };
-   const candidates = [endpoints[provider], `https://noembed.com/embed?url=${encodeURIComponent(url)}`].filter(Boolean);
-   for (const endpoint of candidates) {
-     try {
-       const response = await fetch(endpoint, {headers:{Accept:"application/json"}});
-       if (!response.ok) continue;
-       const data = await response.json();
-       if (data && (data.title || data.author_name)) {
-         let title = String(data.title || "").trim();
-         let artist = String(data.author_name || "").trim();
-         if (provider === "Spotify") {
-           artist = "";
-           const split = title.match(/^(.+?)\s+(?:-|–|—|·|by)\s+(.+)$/i);
-           if (split) { title = split[1].trim(); artist = split[2].trim(); }
-         }
-         if (/^(YouTube|YouTube Music|SoundCloud|Spotify)$/i.test(artist)) artist = "";
-         return {title, artist};
-       }
-     } catch (_) {}
-   }
-   return null;
- };
- let metadataTimer = null, metadataRequestId = 0, metadataTask = Promise.resolve();
- const musicUrlField = $("musicUrlInput"), metadataStatus = $("musicMetadataStatus");
- const autoFillMusicMetadata = raw => {
-   const url = raw.trim(), requestId = ++metadataRequestId;
-   clearTimeout(metadataTimer);
-   if (!url) {
-     metadataStatus.textContent = "Dán link bài hát/video; tên bài và nghệ sĩ sẽ được tự động điền nếu nền tảng cung cấp metadata.";
-     return;
-   }
-   const detected = detectMusicLink(url);
-   if (!detected || detected.provider === "Audio URL") {
-     metadataStatus.textContent = detected ? "Đã nhận diện link âm thanh trực tiếp. Bạn có thể nhập tên bài và nghệ sĩ." : "Đang kiểm tra liên kết…";
-     return;
-   }
-   metadataStatus.textContent = "Đang nhận diện tên bài hát và nghệ sĩ…";
-   metadataTimer = setTimeout(() => {
-     metadataTask = getMusicMetadata(url, detected.provider).then(data => {
-       if (requestId !== metadataRequestId || musicUrlField.value.trim() !== url) return;
-       if (data) {
-         const titleInput = $("musicTitleInput"), artistInput = $("musicArtistInput");
-         if (data.title && !titleInput.value.trim()) titleInput.value = data.title.slice(0,90);
-         if (data.artist && !artistInput.value.trim()) artistInput.value = data.artist.slice(0,70);
-         metadataStatus.textContent = data.title
-           ? `Đã nhận diện: ${data.title}${data.artist ? " — " + data.artist : ""}`
-           : "Đã nhận diện nền tảng; bạn có thể bổ sung tên bài và nghệ sĩ.";
-       } else {
-         metadataStatus.textContent = "Đã nhận diện nền tảng nhưng không lấy được metadata tự động. Bạn có thể nhập tên bài và nghệ sĩ thủ công.";
-       }
-     });
-   }, 350);
- };
- musicUrlField.addEventListener("input", () => autoFillMusicMetadata(musicUrlField.value));
- musicUrlField.addEventListener("paste", () => setTimeout(() => autoFillMusicMetadata(musicUrlField.value), 0));
- const openDB = () => new Promise((resolve,reject) => {
-   const request = indexedDB.open(dbName,1);
-   request.onupgradeneeded = () => { if(!request.result.objectStoreNames.contains(storeName)) request.result.createObjectStore(storeName,{keyPath:"id"}); };
-   request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
- });
- const dbAction = async (mode, action, value) => {
-   const db = await openDB();
-   return new Promise((resolve,reject) => {
-     const tx = db.transaction(storeName,mode), store = tx.objectStore(storeName);
-     let req = action === "all" ? store.getAll() : action === "put" ? store.put(value) : store.delete(value);
-     req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
-     tx.oncomplete = () => db.close(); tx.onerror = () => reject(tx.error);
-   });
- };
- const toast = message => { const el=$("musicToast"); el.textContent=message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2600); };
- const time = value => { if(!Number.isFinite(value)) return "0:00"; const m=Math.floor(value/60),s=Math.floor(value%60); return `${m}:${String(s).padStart(2,"0")}`; };
- const safeText = value => String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const current = () => tracks[currentIndex];
- function render() {
-   $("musicTrackCount").textContent = `${tracks.length} ${tracks.length===1?"record":"records"} in your collection`;
-   $("musicEmptyState").hidden = tracks.length > 0;
-   grid.querySelectorAll(".vinyl-card").forEach(el=>el.remove());
-   tracks.forEach((track,index)=>{
-     const card=document.createElement("article"); card.className="vinyl-card"+(index===currentIndex?" active":""); card.draggable=true; card.dataset.trackId=track.id; card.tabIndex=0; card.setAttribute("role","button"); card.setAttribute("aria-label",`Phát ${track.title}`);
-     const cover=track.coverUrl ? `style="background-image:url('${track.coverUrl}')"` : "";
-     card.innerHTML=`<button class="vinyl-card-delete" type="button" aria-label="Xóa bài nhạc">×</button><div class="vinyl-card-disc"><div class="vinyl-card-cover" ${cover}>${track.coverUrl?"":"SIDE A"}</div></div><div class="vinyl-card-title">${safeText(track.title)}</div><div class="vinyl-card-artist">${safeText(track.artist||"Unknown artist")}</div><div class="vinyl-card-provider">${safeText(track.provider||"Local audio")}</div>`;
-     card.addEventListener("dragstart",e=>{
-       draggedTrackId=track.id;
-       e.dataTransfer.effectAllowed="move";
-       e.dataTransfer.setData("text/plain",String(track.id));
-       card.classList.add("is-dragging");
-     });
-     card.addEventListener("dragend",()=>{
-       draggedTrackId=null;
-       card.classList.remove("is-dragging");
-       grid.querySelectorAll(".vinyl-card").forEach(el=>el.classList.remove("drag-over"));
-       $("turntable")?.classList.remove("is-drop-target");
-     });
-     card.addEventListener("dragover",e=>{
-       if(!draggedTrackId || draggedTrackId===track.id)return;
-       e.preventDefault();e.dataTransfer.dropEffect="move";
-       card.classList.add("drag-over");
-     });
-     card.addEventListener("dragleave",()=>card.classList.remove("drag-over"));
-     card.addEventListener("drop",async e=>{
-       e.preventDefault();card.classList.remove("drag-over");
-       const fromId=draggedTrackId || e.dataTransfer.getData("text/plain");
-       if(!fromId || fromId===track.id)return;
-       const from=tracks.findIndex(t=>String(t.id)===String(fromId));
-       const to=tracks.findIndex(t=>String(t.id)===String(track.id));
-       if(from<0 || to<0)return;
-       const activeId=current()?.id;
-       const [moved]=tracks.splice(from,1);tracks.splice(to,0,moved);
-       const activeIndex=tracks.findIndex(t=>t.id===activeId);
-       currentIndex=activeIndex;
-       const base=Date.now()-tracks.length;
-       for(let n=0;n<tracks.length;n++){tracks[n].createdAt=base+n;await dbAction("readwrite","put",tracks[n]);}
-       render();
-       toast("Đã sắp xếp lại kệ đĩa than.");
-     });
-     card.addEventListener("click",e=>{if(e.target.closest(".vinyl-card-delete"))return; playTrack(index);});
-     card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();playTrack(index);}});
-     card.querySelector(".vinyl-card-delete").addEventListener("click",async e=>{e.stopPropagation(); const wasCurrent=index===currentIndex; await dbAction("readwrite","delete",track.id); if(wasCurrent){audio.pause();audio.removeAttribute("src");currentIndex=-1;updatePlayer();} else if(index<currentIndex) currentIndex--; tracks=tracks.filter(t=>t.id!==track.id); render(); toast("Đã xóa đĩa than khỏi thư viện.");});
-     grid.appendChild(card);
-   });
- }
- let spotifyApi=null, spotifyController=null, spotifyReady=false, spotifyLoading=false;
- let soundCloudWidget=null, soundCloudReady=false;
- function loadExternalApis(){
-   if(!spotifyApi && !spotifyLoading && !document.querySelector('script[data-spotify-iframe-api]')){
-     spotifyLoading=true;
-     window.onSpotifyIframeApiReady=api=>{spotifyApi=api;spotifyLoading=false;};
-     const script=document.createElement("script");script.src="https://open.spotify.com/embed/iframe-api/v1";script.async=true;script.dataset.spotifyIframeApi="1";document.head.appendChild(script);
-   }
-   if(!window.SC && !document.querySelector('script[data-soundcloud-widget]')){
-     const script=document.createElement("script");script.src="https://w.soundcloud.com/player/api.js";script.async=true;script.dataset.soundcloudWidget="1";document.head.appendChild(script);
-   }
- }
- function prepareSpotify(track){
-   loadExternalApis();
-   const mount=$("externalSpotifyMount");
-   if(spotifyController){
-     try{spotifyController.loadEntity(track.externalUrl);}catch(_){}
-     return;
-   }
-   if(!spotifyApi){setTimeout(()=>{if(current()===track)prepareSpotify(track);},250);return;}
-   spotifyApi.createController(mount,{url:track.externalUrl,width:"100%",height:152},controller=>{
-     spotifyController=controller;
-     controller.addListener("ready",()=>{spotifyReady=true;});
-     controller.addListener("playback_update",event=>{
-       externalPlaying=!event.data.isPaused;
-       $("musicPlay").textContent=externalPlaying?"Ⅱ":"▶";
-       $("musicPlay").setAttribute("aria-label",externalPlaying?"Tạm dừng":"Phát nhạc");
-       $("playerVinyl").classList.toggle("is-playing",externalPlaying);
-       $("turntableArm").classList.toggle("is-playing",externalPlaying);
-       $("musicLiveDot").classList.toggle("is-playing",externalPlaying);
-     });
-   });
- }
- function prepareSoundCloud(){
-   loadExternalApis();
-   const frame=$("externalMusicFrame");
-   if(!window.SC || !window.SC.Widget){setTimeout(prepareSoundCloud,250);return;}
-   if(soundCloudWidget && soundCloudFrame===frame)return;
-   soundCloudFrame=frame;
-   soundCloudWidget=window.SC.Widget(frame);
-   soundCloudWidget.bind(window.SC.Widget.Events.READY,()=>{soundCloudReady=true;});
-   soundCloudWidget.bind(window.SC.Widget.Events.PLAY,()=>{externalPlaying=true;updatePlayer();});
-   soundCloudWidget.bind(window.SC.Widget.Events.PAUSE,()=>{externalPlaying=false;updatePlayer();});
- }
- let soundCloudFrame=null;
- function updatePlayer(){
-   const track=current();
-   $("nowPlayingTitle").textContent=track?track.title:"Chọn một chiếc đĩa";
-   $("nowPlayingArtist").textContent=track?(track.artist||"Unknown artist"):"Âm nhạc của bạn sẽ phát tại đây";
-   const external=!!(track && track.provider && track.provider!=="Local audio" && track.provider!=="Audio URL");
-   const embedded=!!(external && track.embedUrl);
-   const isSpotify=!!(external && track.provider==="Spotify");
-   $("externalMusicPlayer").hidden=!external;
-   $("externalMusicFrame").hidden=!embedded || isSpotify;
-   $("externalSpotifyMount").hidden=!isSpotify;
-   $("externalPlayerFallback").hidden=embedded || !external;
-   $("nativeMusicProgress").hidden=external;
-   $("musicPlayerControls").hidden=false;
-   $("musicVolume").closest(".music-volume-row").hidden=external;
-   if(external){
-     $("externalPlayerLabel").textContent=`${String(track.provider||"MUSIC").toUpperCase()}`;
-     if(track.provider==="YouTube" && location.protocol==="file:"){
-       $("externalPlayerFallback").hidden=false;
-       $("externalPlayerFallback").querySelector("p").textContent="YouTube cần địa chỉ trang web HTTPS để xác thực trình phát. Hãy mở website qua tên miền đã triển khai, không mở file HTML trực tiếp.";
-       $("externalMusicFrame").hidden=true;
-     }
-     $("externalMusicFrame").style.height=(track.embedHeight||152)+"px";
-     if(isSpotify){prepareSpotify(track);}
-     if(embedded && !isSpotify && $("externalMusicFrame").dataset.src!==track.embedUrl){
-       let frameUrl=track.embedUrl;
-       if(track.provider==="YouTube" && (location.protocol==="http:" || location.protocol==="https:")){
-         const joiner=frameUrl.includes("?")?"&":"?";
-         frameUrl+=joiner+"origin="+encodeURIComponent(location.origin);
-       }
-       $("externalMusicFrame").src=frameUrl;
-       $("externalMusicFrame").dataset.src=track.embedUrl;externalPlaying=false;
-       if(track.provider==="SoundCloud")setTimeout(prepareSoundCloud,300);
+  const $ = id => document.getElementById(id);
+  const dbName = "pows-playground-vinyl-library", storeName = "tracks";
+  const audio = $("musicAudio"), grid = $("vinylLibraryGrid");
+  const btnPlay = $("musicPlay"), btnPrev = $("musicPrev"), btnNext = $("musicNext");
+  const seekInput = $("musicSeek"), volumeInput = $("musicVolume");
 
-     }
-     $("openOriginalMusicLink").href=track.externalUrl||"#";
-   } else if($("externalMusicFrame").src){$("externalMusicFrame").src="about:blank";$("externalMusicFrame").dataset.src="";}
-   if(!isSpotify && spotifyController){try{spotifyController.pause();}catch(_){}}
+  let draggedTrackId = null;
+  let tracks = [], currentIndex = -1, coverDraft = null, toastTimer, externalPlaying = false;
+  let autoPlayNextExternal = false;
 
-   $("playerVinylLabel").classList.toggle("has-cover",!!track?.coverUrl);
-   $("playerVinylLabel").style.backgroundImage=track?.coverUrl?`url("${track.coverUrl}")`:"";
-   const isPlaying = external ? externalPlaying : !audio.paused;
-   $("playerVinyl").classList.toggle("is-playing",!!track && isPlaying);
-   $("turntableArm").classList.toggle("is-playing",!!track && isPlaying);
-   $("musicLiveDot").classList.toggle("is-playing",!!track && isPlaying);
-   $("musicPlay").textContent=isPlaying?"Ⅱ":"▶";
-   $("musicPlay").setAttribute("aria-label",isPlaying?"Tạm dừng":"Phát nhạc");
-   render();
- }
- function sendExternalCommand(command){
-   const frame=$("externalMusicFrame"), track=current();
-   if(!track || !track.embedUrl || !frame.contentWindow)return false;
-   try{
-     if(track.provider==="YouTube"){
-       frame.contentWindow.postMessage(JSON.stringify({event:"command",func:command==="play"?"playVideo":"pauseVideo",args:[]}),"*");
-       return true;
-     }
-     if(track.provider==="SoundCloud"){
-       if(soundCloudWidget){soundCloudWidget[command]();return true;}
-       frame.contentWindow.postMessage(JSON.stringify({method:command}),"*");
-       return true;
-     }
-     if(track.provider==="Spotify" && spotifyController){
-       if(command==="play")spotifyController.resume();else spotifyController.pause();
-       return true;
-     }
-     return false;
-   }catch(_){return false;}
- }
- function playTrack(index){
-   if(!tracks.length)return;
-   audio.pause();audio.removeAttribute("src");audio.load();
-   externalPlaying=false;
-   currentIndex=(index+tracks.length)%tracks.length;
-   const track=current();
-   if(track.provider && track.provider!=="Local audio" && track.provider!=="Audio URL"){
-     updatePlayer();
-     return;
-   }
-   audio.src=track.url || track.sourceUrl || "";
-   audio.load();
-   audio.play().then(updatePlayer).catch(()=>{updatePlayer();toast("Không phát được link này. Kiểm tra lại đường dẫn âm thanh.");});
-   updatePlayer();
- }
- const turntableDrop=$("turntable");
- turntableDrop.addEventListener("dragover",e=>{
-   if(!draggedTrackId)return;
-   e.preventDefault();e.dataTransfer.dropEffect="copy";
-   turntableDrop.classList.add("is-drop-target");
- });
- turntableDrop.addEventListener("dragleave",e=>{
-   if(!turntableDrop.contains(e.relatedTarget))turntableDrop.classList.remove("is-drop-target");
- });
- turntableDrop.addEventListener("drop",e=>{
-   e.preventDefault();turntableDrop.classList.remove("is-drop-target");
-   const id=draggedTrackId || e.dataTransfer.getData("text/plain");
-   const index=tracks.findIndex(t=>String(t.id)===String(id));
-   if(index<0)return;
-   turntableDrop.classList.remove("record-arriving");
-   void turntableDrop.offsetWidth;
-   turntableDrop.classList.add("record-arriving");
-   playTrack(index);
-   setTimeout(()=>turntableDrop.classList.remove("record-arriving"),700);
-   toast("Đã đặt đĩa lên mâm phát.");
- });
+  const detectMusicLink = raw => {
+    let u; try { u = new URL(raw.trim()); } catch (_) { return null; }
+    if (!["http:", "https:"].includes(u.protocol)) return null;
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const path = decodeURIComponent(u.pathname);
+    const result = (provider, embedUrl = "") => ({ provider, embedUrl, externalUrl: u.href });
 
- $("openMusicUpload").addEventListener("click",()=> $("musicUploadDialog").showModal());
- $("toggleVinylShelf").addEventListener("click",()=>{
-   const drawer=$("vinylShelfDrawer"), opened=drawer.classList.toggle("is-open");
-   $("toggleVinylShelf").classList.toggle("is-open",opened);
-   $("toggleVinylShelf").setAttribute("aria-expanded",String(opened));
-   drawer.setAttribute("aria-hidden",String(!opened));
- });
- $("emptyAddMusic").addEventListener("click",()=> $("musicUploadDialog").showModal());
- $("closeMusicUpload").addEventListener("click",()=> $("musicUploadDialog").close());
- $("musicFileInput").addEventListener("change",e=>{
-   const file=e.target.files[0]; $("musicFileName").textContent=file?file.name:"Chọn file nhạc";
-   if(file && !$("musicTitleInput").value) $("musicTitleInput").value=file.name.replace(/\.[^.]+$/,"");
- });
- $("musicCoverInput").addEventListener("change",e=>{
-   const file=e.target.files[0]; coverDraft=null;
-   if(file){const reader=new FileReader();reader.onload=()=>{coverDraft=reader.result;$("musicCoverLabel").textContent=file.name;};reader.readAsDataURL(file);}
-   else $("musicCoverLabel").textContent="Thêm ảnh bìa (không bắt buộc)";
- });
- $("musicUploadForm").addEventListener("submit",async e=>{
-   e.preventDefault();
-   const file=$("musicFileInput").files[0], link=$("musicUrlInput").value.trim();
-   if(!file && !link){toast("Hãy dán link nhạc hoặc chọn file từ thiết bị.");return;}
-   if (link) await metadataTask;
-   let detected=null;
-   if(link){detected=detectMusicLink(link);if(!detected){toast("Link chưa được hỗ trợ. Hãy dùng link Spotify, Zing MP3, SoundCloud, YouTube hoặc link file âm thanh.");return;}}
-   if(file && !file.type.startsWith("audio/") && !/\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(file.name)){toast("Vui lòng chọn một file âm thanh.");return;}
-   const button=$("musicUploadForm").querySelector('button[type="submit"]');button.disabled=true;button.textContent="Creating record…";
-   try{
-     const track={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),title:$("musicTitleInput").value.trim(),artist:$("musicArtistInput").value.trim(),blob:file||null,sourceUrl:detected?.direct||"",embedUrl:detected?.embedUrl||"",externalUrl:detected?.externalUrl||"",embedHeight:detected?.height||0,provider:detected?.provider||(file?"Local audio":""),cover:coverDraft||null,createdAt:Date.now()};
-     await dbAction("readwrite","put",track);
-     tracks=await dbAction("readonly","all");
-     tracks.sort((a,b)=>a.createdAt-b.createdAt);
-     tracks=tracks.map(t=>({...t,url:t.sourceUrl || (t.blob ? URL.createObjectURL(t.blob) : "") ,coverUrl:t.cover||""}));
-     $("musicUploadDialog").close();$("musicUploadForm").reset();metadataRequestId++;clearTimeout(metadataTimer);metadataTask=Promise.resolve();metadataStatus.textContent="Dán link bài hát/video; tên bài và nghệ sĩ sẽ được tự động điền nếu nền tảng cung cấp metadata.";$("musicFileName").textContent="Chọn file nhạc từ thiết bị";$("musicCoverLabel").textContent="Thêm ảnh bìa (không bắt buộc)";coverDraft=null;
-     const newest=tracks[tracks.length-1];newest.url=newest.sourceUrl||(newest.blob?URL.createObjectURL(newest.blob):"");newest.coverUrl=newest.cover||"";
-     render(); if(currentIndex<0) playTrack(tracks.length-1); else updatePlayer();
-     toast("Đã tạo đĩa than mới!");
-   }catch(err){console.error(err);toast("Không thể lưu file. Có thể bộ nhớ trình duyệt đã đầy.");}
-   finally{button.disabled=false;button.textContent="Create vinyl record";}
- });
- $("musicPlay").addEventListener("click",()=>{
-   if(!current()){if(tracks.length)playTrack(0);return;}
-   const track=current(), external=!!(track.provider && track.provider!=="Local audio" && track.provider!=="Audio URL");
-   if(external){
-     const nextState=!externalPlaying;
-     const sent=sendExternalCommand(nextState?"play":"pause");
-     externalPlaying=nextState;
-     updatePlayer();
-     if(!sent)toast(track.provider==="Spotify"?"Trình phát Spotify đang tải, hãy thử lại sau giây lát.":"Trình phát chưa sẵn sàng.");
-     return;
-   }
-   if(audio.paused)audio.play().then(updatePlayer).catch(()=>toast("Không thể phát bài nhạc này."));
-   else audio.pause();
-   updatePlayer();
- });
- $("musicPrev").addEventListener("click",()=>{if(tracks.length)playTrack(currentIndex<=0?tracks.length-1:currentIndex-1);});
- $("musicNext").addEventListener("click",()=>{if(tracks.length)playTrack(currentIndex<0?0:currentIndex+1);});
- $("musicVolume").addEventListener("input",e=>audio.volume=Number(e.target.value));
- $("musicSeek").addEventListener("input",e=>{if(audio.duration)audio.currentTime=audio.duration*Number(e.target.value)/1000;});
- audio.addEventListener("timeupdate",()=>{$("musicCurrentTime").textContent=time(audio.currentTime);$("musicDuration").textContent=time(audio.duration);if(audio.duration)$("musicSeek").value=Math.round(audio.currentTime/audio.duration*1000);});
- audio.addEventListener("loadedmetadata",()=>{$("musicDuration").textContent=time(audio.duration);});
- audio.addEventListener("play",updatePlayer);audio.addEventListener("pause",updatePlayer);
- audio.addEventListener("ended",()=>{if(tracks.length)playTrack((currentIndex+1)%tracks.length);});
- (async()=>{try{tracks=await dbAction("readonly","all");tracks.sort((a,b)=>a.createdAt-b.createdAt);tracks=tracks.map(t=>({...t,url:t.sourceUrl||(t.blob?URL.createObjectURL(t.blob):""),coverUrl:t.cover||""}));render();updatePlayer();}catch(e){console.error(e);toast("Trình duyệt không hỗ trợ lưu thư viện nhạc.");}})();
+    if (/\.(mp3|wav|m4a|ogg|flac|aac)(?:$|\/)/i.test(u.pathname)) {
+      return { provider: "Audio URL", direct: u.href, externalUrl: u.href };
+    }
+    if (/(^|\.)spotify\.com$/.test(host) || host === "spotify.link" || host === "spoti.fi") {
+      const m = path.match(/\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/i);
+      return result("Spotify", m ? `https://open.spotify.com/embed/${m[1].toLowerCase()}/${m[2]}` : "");
+    }
+    if (/(^|\.)soundcloud\.com$/.test(host) || host === "on.soundcloud.com") {
+      const isShort = host === "on.soundcloud.com";
+      const emb = !isShort && path.split("/").filter(Boolean).length >= 2
+        ? `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.href)}&auto_play=false&visual=true&show_comments=false`
+        : "";
+      return result("SoundCloud", emb);
+    }
+    if (host === "zingmp3.vn" || host === "mp3.zing.vn" || host.endsWith(".zingmp3.vn")) {
+      const m = path.match(/\/(?:bai-hat|album|playlist|video-clip|embed\/song|embed\/album)\/.*?\/?(ZW[A-Za-z0-9]{6,}|[A-Za-z0-9]{8,})(?:\.html)?\/?$/i)
+        || path.match(/\/embed\/(?:song|album)\/([A-Za-z0-9]+)/i);
+      const id = m && m[m.length - 1];
+      const type = /\/(?:album|playlist|embed\/album)\//i.test(path) ? "album" : "song";
+      return result("Zing MP3", id ? `https://zingmp3.vn/embed/${type}/${id}?start=false` : "");
+    }
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com" || host === "youtu.be" || host === "youtube-nocookie.com") {
+      let id = "";
+      if (host === "youtu.be") id = path.split("/").filter(Boolean)[0] || "";
+      else if (path === "/watch") id = u.searchParams.get("v") || "";
+      else { const m = path.match(/\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{6,})/); id = m ? m[1] : ""; }
+      if (id && /^[A-Za-z0-9_-]{6,}$/.test(id)) return result("YouTube", `https://www.youtube.com/embed/${id}?playsinline=1&rel=0&enablejsapi=1`);
+      const list = u.searchParams.get("list");
+      if (list) return result("YouTube", `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}&enablejsapi=1`);
+      return result("YouTube", "");
+    }
+    return null;
+  };
+
+  const getMusicMetadata = async (url, provider) => {
+    const endpoints = {
+      YouTube: `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`,
+      SoundCloud: `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`,
+      Spotify: `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`
+    };
+    const candidates = [endpoints[provider], `https://noembed.com/embed?url=${encodeURIComponent(url)}`].filter(Boolean);
+    for (const endpoint of candidates) {
+      try {
+        const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+        if (!response.ok) continue;
+        const data = await response.json();
+        if (data && (data.title || data.author_name)) {
+          let title = String(data.title || "").trim();
+          let artist = String(data.author_name || "").trim();
+          if (provider === "Spotify") {
+            artist = "";
+            const split = title.match(/^(.+?)\s+(?:-|–|—|·|by)\s+(.+)$/i);
+            if (split) { title = split[1].trim(); artist = split[2].trim(); }
+          }
+          if (/^(YouTube|YouTube Music|SoundCloud|Spotify)$/i.test(artist)) artist = "";
+          return { title, artist };
+        }
+      } catch (_) {}
+    }
+    return null;
+  };
+
+  let metadataTimer = null, metadataRequestId = 0, metadataTask = Promise.resolve();
+  const musicUrlField = $("musicUrlInput"), metadataStatus = $("musicMetadataStatus");
+  const autoFillMusicMetadata = raw => {
+    const url = raw.trim(), requestId = ++metadataRequestId;
+    clearTimeout(metadataTimer);
+    if (!url) {
+      metadataStatus.textContent = "Dán link bài hát/video; tên bài và nghệ sĩ sẽ được tự động điền nếu nền tảng cung cấp metadata.";
+      return;
+    }
+    const detected = detectMusicLink(url);
+    if (!detected || detected.provider === "Audio URL") {
+      metadataStatus.textContent = detected ? "Đã nhận diện link âm thanh trực tiếp. Bạn có thể nhập tên bài và nghệ sĩ." : "Đang kiểm tra liên kết…";
+      return;
+    }
+    metadataStatus.textContent = "Đang nhận diện tên bài hát và nghệ sĩ…";
+    metadataTimer = setTimeout(() => {
+      metadataTask = getMusicMetadata(url, detected.provider).then(data => {
+        if (requestId !== metadataRequestId || musicUrlField.value.trim() !== url) return;
+        if (data) {
+          const titleInput = $("musicTitleInput"), artistInput = $("musicArtistInput");
+          if (data.title && !titleInput.value.trim()) titleInput.value = data.title.slice(0, 90);
+          if (data.artist && !artistInput.value.trim()) artistInput.value = data.artist.slice(0, 70);
+          metadataStatus.textContent = data.title
+            ? `Đã nhận diện: ${data.title}${data.artist ? " — " + data.artist : ""}`
+            : "Đã nhận diện nền tảng; bạn có thể bổ sung tên bài và nghệ sĩ.";
+        } else {
+          metadataStatus.textContent = "Đã nhận diện nền tảng nhưng không lấy được metadata tự động. Bạn có thể nhập tên bài và nghệ sĩ thủ công.";
+        }
+      });
+    }, 350);
+  };
+  musicUrlField.addEventListener("input", () => autoFillMusicMetadata(musicUrlField.value));
+  musicUrlField.addEventListener("paste", () => setTimeout(() => autoFillMusicMetadata(musicUrlField.value), 0));
+
+  const openDB = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(storeName)) request.result.createObjectStore(storeName, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+  const dbAction = async (mode, action, value) => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, mode), store = tx.objectStore(storeName);
+      let req = action === "all" ? store.getAll() : action === "put" ? store.put(value) : store.delete(value);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => reject(tx.error);
+    });
+  };
+
+  const toast = message => {
+    const el = $("musicToast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  };
+  const time = value => {
+    if (!Number.isFinite(value)) return "0:00";
+    const m = Math.floor(value / 60), s = Math.floor(value % 60);
+    return `${m}:${String(s).padStart(2, "0")}`;
+  };
+  const safeText = value => String(value || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const current = () => tracks[currentIndex];
+  const isExternalTrack = track => !!(track && track.provider && track.provider !== "Local audio" && track.provider !== "Audio URL");
+
+  function render() {
+    $("musicTrackCount").textContent = `${tracks.length} ${tracks.length === 1 ? "record" : "records"} in your collection`;
+    $("musicEmptyState").hidden = tracks.length > 0;
+    grid.querySelectorAll(".vinyl-card").forEach(el => el.remove());
+
+    tracks.forEach((track, index) => {
+      const card = document.createElement("article");
+      card.className = "vinyl-card" + (index === currentIndex ? " active" : "");
+      card.draggable = true;
+      card.dataset.trackId = track.id;
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `Phát ${track.title}`);
+
+      const cover = track.coverUrl ? `style="background-image:url('${track.coverUrl}')"` : "";
+      card.innerHTML = `<button class="vinyl-card-delete" type="button" aria-label="Xóa bài nhạc">×</button><div class="vinyl-card-disc"><div class="vinyl-card-cover" ${cover}>${track.coverUrl ? "" : "SIDE A"}</div></div><div class="vinyl-card-title">${safeText(track.title)}</div><div class="vinyl-card-artist">${safeText(track.artist || "Unknown artist")}</div><div class="vinyl-card-provider">${safeText(track.provider || "Local audio")}</div>`;
+
+      card.addEventListener("dragstart", e => {
+        draggedTrackId = track.id;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(track.id));
+        card.classList.add("is-dragging");
+      });
+      card.addEventListener("dragend", () => {
+        draggedTrackId = null;
+        card.classList.remove("is-dragging");
+        grid.querySelectorAll(".vinyl-card").forEach(el => el.classList.remove("drag-over"));
+        $("turntable")?.classList.remove("is-drop-target");
+      });
+      card.addEventListener("dragover", e => {
+        if (!draggedTrackId || draggedTrackId === track.id) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        card.classList.add("drag-over");
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+      card.addEventListener("drop", async e => {
+        e.preventDefault();
+        card.classList.remove("drag-over");
+        const fromId = draggedTrackId || e.dataTransfer.getData("text/plain");
+        if (!fromId || fromId === track.id) return;
+        const from = tracks.findIndex(t => String(t.id) === String(fromId));
+        const to = tracks.findIndex(t => String(t.id) === String(track.id));
+        if (from < 0 || to < 0) return;
+        const activeId = current()?.id;
+        const [moved] = tracks.splice(from, 1);
+        tracks.splice(to, 0, moved);
+        currentIndex = tracks.findIndex(t => t.id === activeId);
+        const base = Date.now() - tracks.length;
+        for (let n = 0; n < tracks.length; n++) {
+          tracks[n].createdAt = base + n;
+          await dbAction("readwrite", "put", tracks[n]);
+        }
+        render();
+        toast("Đã sắp xếp lại kệ đĩa than.");
+      });
+
+      card.addEventListener("click", e => {
+        if (e.target.closest(".vinyl-card-delete")) return;
+        playTrack(index, true);
+      });
+      card.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playTrack(index, true); }
+      });
+      card.querySelector(".vinyl-card-delete").addEventListener("click", async e => {
+        e.stopPropagation();
+        const wasCurrent = index === currentIndex;
+        await dbAction("readwrite", "delete", track.id);
+        if (wasCurrent) {
+          audio.pause();
+          audio.removeAttribute("src");
+          externalPlaying = false;
+          currentIndex = -1;
+          updatePlayer();
+        } else if (index < currentIndex) {
+          currentIndex--;
+        }
+        tracks = tracks.filter(t => t.id !== track.id);
+        render();
+        toast("Đã xóa đĩa than khỏi thư viện.");
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  let spotifyApi = null, spotifyController = null, spotifyLoading = false;
+  let soundCloudWidget = null, soundCloudFrame = null;
+
+  function loadExternalApis() {
+    if (!spotifyApi && !spotifyLoading && !document.querySelector('script[data-spotify-iframe-api]')) {
+      spotifyLoading = true;
+      window.onSpotifyIframeApiReady = api => { spotifyApi = api; spotifyLoading = false; };
+      const script = document.createElement("script");
+      script.src = "https://open.spotify.com/embed/iframe-api/v1";
+      script.async = true;
+      script.dataset.spotifyIframeApi = "1";
+      document.head.appendChild(script);
+    }
+    if (!window.SC && !document.querySelector('script[data-soundcloud-widget]')) {
+      const script = document.createElement("script");
+      script.src = "https://w.soundcloud.com/player/api.js";
+      script.async = true;
+      script.dataset.soundcloudWidget = "1";
+      document.head.appendChild(script);
+    }
+  }
+
+  function prepareSpotify(track, autoPlay = false) {
+    loadExternalApis();
+    const mount = $("externalSpotifyMount");
+    if (spotifyController) {
+      try {
+        spotifyController.loadUri(track.externalUrl);
+        if (autoPlay) setTimeout(() => { try { spotifyController.play(); } catch (_) {} }, 350);
+      } catch (_) {}
+      return;
+    }
+    if (!spotifyApi) {
+      setTimeout(() => { if (current() === track) prepareSpotify(track, autoPlay); }, 250);
+      return;
+    }
+    spotifyApi.createController(mount, { uri: track.externalUrl, width: "100%", height: 152 }, controller => {
+      spotifyController = controller;
+      controller.addListener("ready", () => {
+        if (autoPlay) { try { controller.play(); } catch (_) {} }
+      });
+      controller.addListener("playback_update", event => {
+        externalPlaying = !event.data.isPaused;
+        syncPlayButtonAndVinyl();
+      });
+    });
+  }
+
+  function prepareSoundCloud(autoPlay = false) {
+    loadExternalApis();
+    const frame = $("externalMusicFrame");
+    if (!window.SC || !window.SC.Widget) { setTimeout(() => prepareSoundCloud(autoPlay), 250); return; }
+    if (soundCloudWidget && soundCloudFrame === frame) {
+      if (autoPlay) { try { soundCloudWidget.play(); } catch (_) {} }
+      return;
+    }
+    soundCloudFrame = frame;
+    soundCloudWidget = window.SC.Widget(frame);
+    soundCloudWidget.bind(window.SC.Widget.Events.READY, () => {
+      if (autoPlay) { try { soundCloudWidget.play(); } catch (_) {} }
+    });
+    soundCloudWidget.bind(window.SC.Widget.Events.PLAY, () => { externalPlaying = true; syncPlayButtonAndVinyl(); });
+    soundCloudWidget.bind(window.SC.Widget.Events.PAUSE, () => { externalPlaying = false; syncPlayButtonAndVinyl(); });
+    soundCloudWidget.bind(window.SC.Widget.Events.FINISH, () => {
+      externalPlaying = false;
+      if (tracks.length > 1) playTrack((currentIndex + 1) % tracks.length, true);
+      else syncPlayButtonAndVinyl();
+    });
+  }
+
+  window.addEventListener("message", event => {
+    const track = current();
+    if (!track || track.provider !== "YouTube") return;
+    if (typeof event.data !== "string") return;
+    try {
+      const data = JSON.parse(event.data);
+      if (data.event === "onStateChange") {
+        if (data.info === 1) { externalPlaying = true; syncPlayButtonAndVinyl(); }
+        else if (data.info === 2) { externalPlaying = false; syncPlayButtonAndVinyl(); }
+        else if (data.info === 0) {
+          externalPlaying = false;
+          if (tracks.length > 1) playTrack((currentIndex + 1) % tracks.length, true);
+          else syncPlayButtonAndVinyl();
+        }
+      }
+    } catch (_) {}
+  });
+
+  function syncPlayButtonAndVinyl() {
+    const track = current();
+    const external = isExternalTrack(track);
+    const isPlaying = external ? externalPlaying : !audio.paused;
+    $("playerVinyl").classList.toggle("is-playing", !!track && isPlaying);
+    $("turntableArm").classList.toggle("is-playing", !!track && isPlaying);
+    $("musicLiveDot").classList.toggle("is-playing", !!track && isPlaying);
+    btnPlay.textContent = isPlaying ? "Ⅱ" : "▶";
+    btnPlay.setAttribute("aria-label", isPlaying ? "Tạm dừng" : "Phát nhạc");
+  }
+
+  function updateControlsAvailability() {
+    const hasTracks = tracks.length > 0;
+    const track = current();
+    const isZing = track?.provider === "Zing MP3";
+    btnPlay.disabled = !hasTracks || isZing;
+    btnPrev.disabled = tracks.length <= 1;
+    btnNext.disabled = tracks.length <= 1;
+  }
+
+  function updatePlayer() {
+    const track = current();
+    $("nowPlayingTitle").textContent = track ? track.title : "Chọn một chiếc đĩa";
+    $("nowPlayingArtist").textContent = track ? (track.artist || "Unknown artist") : "Âm nhạc của bạn sẽ phát tại đây";
+
+    const external = isExternalTrack(track);
+    const embedded = !!(external && track.embedUrl);
+    const isSpotify = !!(external && track.provider === "Spotify");
+
+    $("externalMusicPlayer").hidden = !external;
+    $("externalMusicFrame").hidden = !embedded || isSpotify;
+    $("externalSpotifyMount").hidden = !isSpotify;
+    $("externalPlayerFallback").hidden = embedded || !external;
+    $("nativeMusicProgress").hidden = external;
+    $("musicPlayerControls").hidden = false;
+    $("musicVolume").closest(".music-volume-row").hidden = external;
+
+    if (external) {
+      $("externalPlayerLabel").textContent = `${String(track.provider || "MUSIC").toUpperCase()}`;
+      if (track.provider === "YouTube" && location.protocol === "file:") {
+        $("externalPlayerFallback").hidden = false;
+        $("externalPlayerFallback").querySelector("p").textContent = "YouTube cần địa chỉ trang web HTTPS để xác thực trình phát. Hãy mở website qua tên miền đã triển khai, không mở file HTML trực tiếp.";
+        $("externalMusicFrame").hidden = true;
+      }
+      $("externalMusicFrame").style.height = (track.embedHeight || 152) + "px";
+
+      if (isSpotify) {
+        prepareSpotify(track, autoPlayNextExternal);
+      } else if (embedded && $("externalMusicFrame").dataset.src !== track.embedUrl) {
+        let frameUrl = track.embedUrl;
+        if (track.provider === "YouTube") {
+          const joiner = frameUrl.includes("?") ? "&" : "?";
+          if (autoPlayNextExternal) frameUrl += joiner + "autoplay=1";
+          if (location.protocol === "http:" || location.protocol === "https:") {
+            frameUrl += (frameUrl.includes("?") ? "&" : "?") + "origin=" + encodeURIComponent(location.origin);
+          }
+        }
+        const frame = $("externalMusicFrame");
+        frame.onload = () => {
+          if (track.provider === "YouTube" && frame.contentWindow) {
+            try {
+              frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
+            } catch (_) {}
+          }
+          if (track.provider === "SoundCloud") prepareSoundCloud(autoPlayNextExternal);
+        };
+        frame.src = frameUrl;
+        frame.dataset.src = track.embedUrl;
+        externalPlaying = autoPlayNextExternal && track.provider === "YouTube";
+      }
+      $("openOriginalMusicLink").href = track.externalUrl || "#";
+    } else if ($("externalMusicFrame").src && $("externalMusicFrame").src !== "about:blank") {
+      $("externalMusicFrame").src = "about:blank";
+      $("externalMusicFrame").dataset.src = "";
+    }
+
+    if (!isSpotify && spotifyController) {
+      try { spotifyController.pause(); } catch (_) {}
+    }
+
+    autoPlayNextExternal = false;
+    $("playerVinylLabel").classList.toggle("has-cover", !!track?.coverUrl);
+    $("playerVinylLabel").style.backgroundImage = track?.coverUrl ? `url("${track.coverUrl}")` : "";
+
+    syncPlayButtonAndVinyl();
+    updateControlsAvailability();
+    render();
+  }
+
+  function sendExternalCommand(command) {
+    const frame = $("externalMusicFrame"), track = current();
+    if (!track) return false;
+    try {
+      if (track.provider === "Spotify") {
+        if (!spotifyController) return false;
+        if (command === "play") spotifyController.play();
+        else spotifyController.pause();
+        return true;
+      }
+      if (!track.embedUrl || !frame.contentWindow) return false;
+      if (track.provider === "YouTube") {
+        frame.contentWindow.postMessage(JSON.stringify({
+          event: "command",
+          func: command === "play" ? "playVideo" : "pauseVideo",
+          args: []
+        }), "*");
+        return true;
+      }
+      if (track.provider === "SoundCloud") {
+        if (soundCloudWidget) {
+          if (command === "play") soundCloudWidget.play();
+          else soundCloudWidget.pause();
+          return true;
+        }
+        frame.contentWindow.postMessage(JSON.stringify({ method: command }), "*");
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function playTrack(index, autoPlay = true) {
+    if (!tracks.length) return;
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    externalPlaying = false;
+    currentIndex = (index + tracks.length) % tracks.length;
+    const track = current();
+
+    if (isExternalTrack(track)) {
+      autoPlayNextExternal = autoPlay;
+      updatePlayer();
+      return;
+    }
+
+    seekInput.value = 0;
+    $("musicCurrentTime").textContent = "0:00";
+    $("musicDuration").textContent = "0:00";
+    audio.src = track.url || track.sourceUrl || "";
+    audio.load();
+    if (autoPlay) {
+      audio.play().then(updatePlayer).catch(() => {
+        updatePlayer();
+        toast("Không phát được link này. Kiểm tra lại đường dẫn âm thanh.");
+      });
+    }
+    updatePlayer();
+  }
+
+  const turntableDrop = $("turntable");
+  turntableDrop.addEventListener("dragover", e => {
+    if (!draggedTrackId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    turntableDrop.classList.add("is-drop-target");
+  });
+  turntableDrop.addEventListener("dragleave", e => {
+    if (!turntableDrop.contains(e.relatedTarget)) turntableDrop.classList.remove("is-drop-target");
+  });
+  turntableDrop.addEventListener("drop", e => {
+    e.preventDefault();
+    turntableDrop.classList.remove("is-drop-target");
+    const id = draggedTrackId || e.dataTransfer.getData("text/plain");
+    const index = tracks.findIndex(t => String(t.id) === String(id));
+    if (index < 0) return;
+    turntableDrop.classList.remove("record-arriving");
+    void turntableDrop.offsetWidth;
+    turntableDrop.classList.add("record-arriving");
+    playTrack(index, true);
+    setTimeout(() => turntableDrop.classList.remove("record-arriving"), 700);
+    toast("Đã đặt đĩa lên mâm phát.");
+  });
+
+  $("openMusicUpload").addEventListener("click", () => $("musicUploadDialog").showModal());
+  $("toggleVinylShelf").addEventListener("click", () => {
+    const drawer = $("vinylShelfDrawer"), opened = drawer.classList.toggle("is-open");
+    $("toggleVinylShelf").classList.toggle("is-open", opened);
+    $("toggleVinylShelf").setAttribute("aria-expanded", String(opened));
+    drawer.setAttribute("aria-hidden", String(!opened));
+  });
+  $("emptyAddMusic").addEventListener("click", () => $("musicUploadDialog").showModal());
+  $("closeMusicUpload").addEventListener("click", () => $("musicUploadDialog").close());
+
+  $("musicFileInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    $("musicFileName").textContent = file ? file.name : "Chọn file nhạc";
+    if (file && !$("musicTitleInput").value) $("musicTitleInput").value = file.name.replace(/\.[^.]+$/, "");
+  });
+  $("musicCoverInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    coverDraft = null;
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => { coverDraft = reader.result; $("musicCoverLabel").textContent = file.name; };
+      reader.readAsDataURL(file);
+    } else {
+      $("musicCoverLabel").textContent = "Thêm ảnh bìa (không bắt buộc)";
+    }
+  });
+
+  $("musicUploadForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const file = $("musicFileInput").files[0], link = $("musicUrlInput").value.trim();
+    if (!file && !link) { toast("Hãy dán link nhạc hoặc chọn file từ thiết bị."); return; }
+    if (link) await metadataTask;
+    let detected = null;
+    if (link) {
+      detected = detectMusicLink(link);
+      if (!detected) { toast("Link chưa được hỗ trợ. Hãy dùng link Spotify, Zing MP3, SoundCloud, YouTube hoặc link file âm thanh."); return; }
+    }
+    if (file && !file.type.startsWith("audio/") && !/\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(file.name)) {
+      toast("Vui lòng chọn một file âm thanh.");
+      return;
+    }
+    const button = $("musicUploadForm").querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = "Creating record…";
+    try {
+      const track = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+        title: $("musicTitleInput").value.trim(),
+        artist: $("musicArtistInput").value.trim(),
+        blob: file || null,
+        sourceUrl: detected?.direct || "",
+        embedUrl: detected?.embedUrl || "",
+        externalUrl: detected?.externalUrl || "",
+        embedHeight: detected?.height || 0,
+        provider: detected?.provider || (file ? "Local audio" : ""),
+        cover: coverDraft || null,
+        createdAt: Date.now()
+      };
+      await dbAction("readwrite", "put", track);
+      tracks = await dbAction("readonly", "all");
+      tracks.sort((a, b) => a.createdAt - b.createdAt);
+      tracks = tracks.map(t => ({ ...t, url: t.sourceUrl || (t.blob ? URL.createObjectURL(t.blob) : ""), coverUrl: t.cover || "" }));
+
+      $("musicUploadDialog").close();
+      $("musicUploadForm").reset();
+      metadataRequestId++;
+      clearTimeout(metadataTimer);
+      metadataTask = Promise.resolve();
+      metadataStatus.textContent = "Dán link bài hát/video; tên bài và nghệ sĩ sẽ được tự động điền nếu nền tảng cung cấp metadata.";
+      $("musicFileName").textContent = "Chọn file nhạc từ thiết bị";
+      $("musicCoverLabel").textContent = "Thêm ảnh bìa (không bắt buộc)";
+      coverDraft = null;
+
+      render();
+      if (currentIndex < 0) playTrack(tracks.length - 1, true);
+      else updatePlayer();
+      toast("Đã tạo đĩa than mới!");
+    } catch (err) {
+      console.error(err);
+      toast("Không thể lưu file. Có thể bộ nhớ trình duyệt đã đầy.");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Create vinyl record";
+    }
+  });
+
+  btnPlay.addEventListener("click", () => {
+    if (!tracks.length) {
+      toast("Thư viện đang trống. Hãy thêm một bài nhạc trước!");
+      return;
+    }
+    if (!current()) {
+      playTrack(0, true);
+      return;
+    }
+    const track = current();
+    if (isExternalTrack(track)) {
+      if (track.provider === "Zing MP3") {
+        toast("Hãy bấm nút phát trực tiếp trên khung Zing MP3 phía trên.");
+        return;
+      }
+      const nextState = !externalPlaying;
+      const sent = sendExternalCommand(nextState ? "play" : "pause");
+      if (sent) {
+        externalPlaying = nextState;
+        syncPlayButtonAndVinyl();
+      } else {
+        toast("Trình phát đang tải, vui lòng thử lại sau giây lát hoặc bấm trực tiếp trên khung phát.");
+      }
+      return;
+    }
+
+    if (audio.paused) {
+      audio.play().then(syncPlayButtonAndVinyl).catch(() => toast("Không thể phát bài nhạc này."));
+    } else {
+      audio.pause();
+      syncPlayButtonAndVinyl();
+    }
+  });
+
+  btnPrev.addEventListener("click", () => {
+    if (!tracks.length) return;
+    playTrack(currentIndex <= 0 ? tracks.length - 1 : currentIndex - 1, true);
+  });
+
+  btnNext.addEventListener("click", () => {
+    if (!tracks.length) return;
+    playTrack(currentIndex < 0 ? 0 : (currentIndex + 1) % tracks.length, true);
+  });
+
+  volumeInput.addEventListener("input", e => {
+    audio.volume = Number(e.target.value);
+  });
+
+  seekInput.addEventListener("input", e => {
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = audio.duration * Number(e.target.value) / 1000;
+    }
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    $("musicCurrentTime").textContent = time(audio.currentTime);
+    $("musicDuration").textContent = time(audio.duration);
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      seekInput.value = Math.round((audio.currentTime / audio.duration) * 1000);
+    }
+  });
+  audio.addEventListener("loadedmetadata", () => {
+    $("musicDuration").textContent = time(audio.duration);
+  });
+  audio.addEventListener("play", syncPlayButtonAndVinyl);
+  audio.addEventListener("pause", syncPlayButtonAndVinyl);
+  audio.addEventListener("ended", () => {
+    if (tracks.length > 1) playTrack((currentIndex + 1) % tracks.length, true);
+    else syncPlayButtonAndVinyl();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.code !== "Space") return;
+    const tabMusic = $("tabMusic");
+    if (!tabMusic || !tabMusic.classList.contains("active")) return;
+    if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(document.activeElement?.tagName)) return;
+    e.preventDefault();
+    btnPlay.click();
+  });
+
+  (async () => {
+    try {
+      tracks = await dbAction("readonly", "all");
+      tracks.sort((a, b) => a.createdAt - b.createdAt);
+      tracks = tracks.map(t => ({
+        ...t,
+        url: t.sourceUrl || (t.blob ? URL.createObjectURL(t.blob) : ""),
+        coverUrl: t.cover || ""
+      }));
+      render();
+      updatePlayer();
+    } catch (e) {
+      console.error(e);
+      toast("Trình duyệt không hỗ trợ lưu thư viện nhạc.");
+    }
+  })();
 })();
-</script>
+</script></script>
 
 </body>
 </html>
