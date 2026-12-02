@@ -106,6 +106,11 @@ svg.room{display:block;width:100%;min-width:720px;height:auto;shape-rendering:cr
 .npinfo small{color:var(--dim);font-size:1.05rem}
 .kb{font-style:normal;font-family:'Press Start 2P',monospace;font-size:.45rem;color:#000;background:var(--cyan);padding:3px 4px}
 .mnote:empty{display:none}
+#npFrame{overflow:hidden;transition:max-height .25s steps(5)}
+.np.min #npFrame{max-height:0}
+.np.big #npFrame iframe[data-k=youtube]{height:420px!important}
+.np.big #npFrame iframe[data-k=spotify]{height:352px!important}
+.np.big #npFrame iframe[data-k=soundcloud]{height:300px!important}
 .legend{color:var(--dim);font-size:1.05rem;text-align:center}
 @media(max-width:760px){body{padding:14px 10px 26px}h1{font-size:.9rem}.swipe{display:block}.dialog p{font-size:1.1rem}}
 </style>
@@ -228,8 +233,11 @@ svg.room{display:block;width:100%;min-width:720px;height:auto;shape-rendering:cr
       <span class="px npt">♪ ĐANG PHÁT</span>
       <div class="npinfo"><b id="npTitle"></b><small id="npArtist"></small></div>
       <button class="pbtn" id="npPrev" type="button" aria-label="Bài trước">⏮</button>
+      <button class="pbtn" id="npPause" type="button" aria-label="Tạm dừng / tiếp tục">❚❚</button>
       <button class="pbtn" id="npStop" type="button" aria-label="Dừng">■</button>
       <button class="pbtn" id="npNext" type="button" aria-label="Bài sau">⏭</button>
+      <button class="pbtn" id="npSize" type="button" aria-label="Phóng to / thu nhỏ khung video" title="Phóng to / thu nhỏ">⤢</button>
+      <button class="pbtn" id="npMin" type="button" aria-label="Ẩn / hiện khung video" title="Ẩn / hiện khung video">▾</button>
     </div>
     <div id="npFrame"></div>
   </div>
@@ -240,7 +248,7 @@ svg.room{display:block;width:100%;min-width:720px;height:auto;shape-rendering:cr
 // ===== NỘI DUNG (dữ liệu mẫu — thay bằng câu chuyện thật của Pows) =====
 const SPOTS = {
   onair: { name: 'ON AIR', text: 'Đèn đỏ sáng nghĩa là đang thu. Đừng mở cửa, đừng ho, và tuyệt đối đừng cười giữa câu rap hay nhất.' },
-  console: { name: 'BÀN MIXER', text: 'Bàn mixer nhiều kênh, hai loa kiểm âm hai bên. Beat 8-bit tự tạo cho vui, bản thật sẽ là playlist của Pows. Bấm lần nữa để dừng.', toggle: 'music' },
+  console: { name: 'BÀN MIXER', text: 'Bàn mixer điều khiển nhạc đang phát: tạm dừng, tiếp tục hoặc dừng hẳn, cho cả bài từ kệ đĩa lẫn beat 8-bit tự tạo.' },
   rack: { name: 'KỆ ĐĨA THAN', text: 'Kệ đĩa than của phòng thu. Mở ra là có chỗ để thêm nhạc: dán link YouTube, Spotify, SoundCloud (tự điền tên bài và nghệ sĩ) hoặc chọn file, rồi bấm phát.', toggle: 'rack' },
   lamp: { name: 'ĐÈN BÀN', text: 'Tắt đèn thì phòng thu thành rạp chiếu phim nhỏ, bật lên thì tha hồ mix đến sáng.', toggle: 'lamp' },
   cat: { name: 'MÈO', text: 'Meo~ Chủ thật sự của phòng thu, ngủ giữa thảm và chỉ thức dậy khi bass quá to.', toggle: 'meow' },
@@ -286,7 +294,7 @@ function beat() {
   step++; timer = setTimeout(beat, 60000 / 88 / 4);
 }
 function setMusic(on) {
-  music = on; if (on) stopAll(); document.getElementById('room').classList.toggle('playing', on || playing());
+  music = on; beatPaused = false; if (on) stopAll(); updateState();
   clearTimeout(timer); if (on) { A().resume(); step = 0; beat(); }
 }
 
@@ -338,7 +346,9 @@ function open(id) {
   if (s.toggle === 'lamp') setLamp(!lampOn);
   if (s.toggle === 'meow') meow();
   let chips = [];
-  if (id === 'console') chips = [[music ? '■ DỪNG' : '▶ PHÁT', () => { setMusic(!music); open('console'); }, music]];
+  if (id === 'console') chips = hasSource()
+    ? [[isPaused() ? '▶ TIẾP TỤC' : '❚❚ TẠM DỪNG', () => { togglePause(); open('console'); }, isPaused()], ['■ DỪNG HẲN', () => { stopAll(); setMusic(false); open('console'); }]]
+    : [['▶ PHÁT BEAT 8-BIT', () => { setMusic(true); open('console'); }]];
   say((s.egg ? '★ EGG · ' : '') + s.name, s.text, chips);
   if (found.size === ORDER.length && newly) setTimeout(finale, 1800);
 }
@@ -364,7 +374,7 @@ const saveTracks = () => { try { localStorage.setItem('pows_tracks2', JSON.strin
 function parseLink(u) {
   let m;
   if ((m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/)))
-    return { kind: 'youtube', embed: 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&rel=0', oembed: 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + m[1]) };
+    return { kind: 'youtube', embed: 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&rel=0&enablejsapi=1', oembed: 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + m[1]) };
   if ((m = u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/)))
     return { kind: 'spotify', embed: 'https://open.spotify.com/embed/' + m[1] + '/' + m[2], oembed: 'https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + m[1] + '/' + m[2]) };
   if (/^https?:\/\/(?:(?:www|m)\.)?soundcloud\.com\/[^\s/]+/i.test(u) || /^https?:\/\/on\.soundcloud\.com\//i.test(u))
@@ -416,8 +426,28 @@ $('addFile').addEventListener('change', e => {
 });
 
 // Danh sách + phát
-const playing = () => embedOn || !audio.paused;
-function updateState() { $('room').classList.toggle('playing', music || playing()); renderTracks(); }
+let embedPaused = false, beatPaused = false;
+const playing = () => (embedOn && !embedPaused) || !audio.paused;
+const hasSource = () => music || embedOn || (cur >= 0 && tracks[cur] && tracks[cur].kind === 'audio');
+const isPaused = () => music ? beatPaused : embedOn ? embedPaused : audio.paused;
+function updateState() {
+  $('room').classList.toggle('playing', (music && !beatPaused) || playing());
+  $('npPause').textContent = isPaused() ? '▶' : '❚❚'; renderTracks();
+}
+function embedCmd(cmd) {
+  const fr = $('npFrame').querySelector('iframe'), t = tracks[cur]; if (!fr || !fr.contentWindow || !t) return;
+  try {
+    if (t.kind === 'youtube') fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd === 'pause' ? 'pauseVideo' : 'playVideo', args: [] }), '*');
+    else if (t.kind === 'soundcloud') fr.contentWindow.postMessage(JSON.stringify({ method: cmd }), 'https://w.soundcloud.com');
+    else if (t.kind === 'spotify') fr.contentWindow.postMessage({ command: 'toggle' }, 'https://open.spotify.com');
+  } catch (e) {}
+}
+function togglePause() {
+  if (music) { beatPaused = !beatPaused; clearTimeout(timer); if (!beatPaused) { A().resume(); beat(); } }
+  else if (embedOn) { embedPaused = !embedPaused; embedCmd(embedPaused ? 'pause' : 'play'); }
+  else if (cur >= 0 && tracks[cur] && tracks[cur].kind === 'audio') { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); }
+  updateState();
+}
 function renderTracks() {
   const ul = $('trackList'); ul.replaceChildren();
   if (!tracks.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Kệ đang trống. Thêm bài đầu tiên nhé!'; ul.appendChild(li); return; }
@@ -430,11 +460,12 @@ function renderTracks() {
     li.append(k, n, p, d); ul.appendChild(li);
   });
 }
-function stopAll() { audio.pause(); $('npFrame').replaceChildren(); embedOn = false; $('np').hidden = true; cur = -1; updateState(); }
+function stopAll() { audio.pause(); $('npFrame').replaceChildren(); embedOn = false; embedPaused = false; $('np').hidden = true; cur = -1; updateState(); }
 function playTrack(i) {
   const t = tracks[i]; if (!t) return;
+  if (cur === i && hasSource() && isPaused()) { togglePause(); return; }
   if (cur === i && playing()) { stopAll(); return; }
-  setMusic(false); audio.pause(); $('npFrame').replaceChildren(); embedOn = false; cur = i; blip();
+  setMusic(false); audio.pause(); $('npFrame').replaceChildren(); embedOn = false; embedPaused = false; cur = i; blip();
   $('npTitle').textContent = t.title; $('npArtist').textContent = t.artist ? ' · ' + t.artist : ''; $('np').hidden = false;
   if (t.kind === 'audio') { audio.src = t.src; audio.play().catch(() => say('KỆ ĐĨA', 'Không phát được bài này. Kiểm tra lại link hoặc định dạng file.')); }
   else if (EMBED_OK.test(t.embed)) {
@@ -445,8 +476,9 @@ function playTrack(i) {
       n.textContent = 'Trình phát YouTube báo lỗi 153 khi mở file trực tiếp từ máy. Hãy chạy trang qua http://localhost hoặc đưa lên web để phát ngay trong phòng.';
       $('npFrame').append(n, a); updateState(); return;
     }
-    const f = document.createElement('iframe'); f.src = t.embed; f.title = t.title; f.referrerPolicy = 'strict-origin-when-cross-origin';
-    f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'; f.style.cssText = 'width:100%;border:0;height:' + ({ youtube: 203, spotify: 152, soundcloud: 120 }[t.kind]) + 'px' + (t.kind === 'youtube' ? ';max-width:360px' : '');
+    let u2 = t.embed; if (t.kind === 'youtube') { if (!/enablejsapi/.test(u2)) u2 += '&enablejsapi=1'; if (/^https?:$/.test(location.protocol)) u2 += '&origin=' + encodeURIComponent(location.origin); }
+    const f = document.createElement('iframe'); f.src = u2; f.dataset.k = t.kind; f.title = t.title; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'; f.style.cssText = 'width:100%;border:0;height:' + ({ youtube: 220, spotify: 152, soundcloud: 120 }[t.kind]) + 'px';
     $('npFrame').appendChild(f); embedOn = true;
   }
   updateState();
@@ -457,6 +489,9 @@ function delTrack(i) {
   tracks.splice(i, 1); saveTracks(); renderTracks();
 }
 const step2 = d => { if (tracks.length) playTrack(((cur < 0 ? (d > 0 ? -1 : 0) : cur) + d + tracks.length) % tracks.length); };
+$('npPause').onclick = togglePause;
+$('npSize').onclick = () => { $('np').classList.remove('min'); $('np').classList.toggle('big'); $('npMin').textContent = '▾'; };
+$('npMin').onclick = () => { const m = $('np').classList.toggle('min'); $('npMin').textContent = m ? '▴' : '▾'; };
 $('npPrev').onclick = () => step2(-1); $('npNext').onclick = () => step2(1); $('npStop').onclick = stopAll;
 ['play', 'pause'].forEach(ev => audio.addEventListener(ev, updateState));
 audio.addEventListener('ended', () => { if (tracks.length > 1) step2(1); else stopAll(); });
