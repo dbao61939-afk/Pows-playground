@@ -55,7 +55,6 @@
 .sd-pct{text-align:right;color:var(--sd-color);font-weight:850}
 .sd-comment{display:none;color:var(--text-secondary);line-height:1.7;padding:10px 0 2px}
 .sd-row.open .sd-comment{display:block}
-.sd-feeling{margin-top:16px;border:1px solid var(--glass-border);border-radius:18px;padding:18px;background:var(--glass-bg);line-height:1.75}
 .sd-form-section{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
 .sd-form-section h3{font-size:.9rem;margin-bottom:12px;color:var(--text-main)}
 .sd-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -107,11 +106,6 @@
 <style id="stats-v22">
 .sd-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .sd-chips span{padding:5px 13px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass-bg-hover);font-size:.86rem}
-.sd-ext{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
-.sd-ext div{padding:10px 12px;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-bg-hover)}
-.sd-ext small{display:block;color:var(--text-secondary);font-size:.68rem;letter-spacing:.05em;text-transform:uppercase}
-.sd-ext b{font-size:1rem}
-.sd-ext i{display:block;font-style:normal;color:var(--text-secondary);font-size:.7rem}
 .sd-track,.sd-fill{display:block}
 .sd-avg-btn{margin-top:8px;padding:7px 12px;border-radius:10px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--text-main);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;justify-self:start}
 .sd-avg-btn:hover{border-color:var(--accent)}
@@ -152,8 +146,6 @@
 @media (max-width: 700px) {
   html[data-layout="mobile"] body { background-attachment: scroll; }
   html[data-layout="mobile"] .movie-card {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 390px;
     transition: border-color .16s ease;
     box-shadow: 0 2px 8px rgba(0,0,0,.10);
   }
@@ -180,6 +172,50 @@
 }
 </style>
 <style id="vi-font">html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}body{line-height:1.5}.choice-hint,.choice-label{font-family:'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:0;text-transform:none}h1,h2,h3,h4{letter-spacing:-.01em}.sd-title,.sd-kicker{font-family:inherit}</style>
+<style id="ext-form-v1">
+.ext-panel{container-type:inline-size;margin-top:16px;border:1px solid var(--glass-border);border-radius:18px;background:var(--glass-bg);padding:16px 16px 6px}
+.ext-panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:6px}
+.ext-panel-head h4{margin:0;font-size:.92rem}
+.ext-panel-head span{font-size:.76rem;color:var(--text-secondary)}
+.ext-table{display:block}
+.ext-row{display:grid;grid-template-columns:minmax(128px,1.05fr) repeat(2,minmax(0,1fr));gap:10px 12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.ext-row.ext-head{border-top:0;padding:4px 0 6px}
+.ext-head span{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-secondary);font-weight:800;text-align:center}
+.ext-name{display:flex;align-items:center;gap:11px;font-weight:800;font-size:.92rem;min-width:0}
+.ext-name small{display:block;font-weight:500;font-size:.72rem;color:var(--text-secondary);margin-top:1px}
+.ext-dot{width:11px;height:11px;border-radius:50%;flex:none;background:var(--bc);box-shadow:0 0 0 4px color-mix(in srgb,var(--bc) 22%,transparent)}
+.ext-cell input{width:100%;height:42px;box-sizing:border-box;text-align:center;font:inherit;font-weight:700;border:1px solid var(--glass-border);border-radius:11px;padding:0 10px;background:var(--glass-bg-hover);color:var(--text-main);transition:border-color .15s ease,box-shadow .15s ease}
+.ext-cell input::placeholder{font-weight:500;opacity:.5}
+.ext-cell input:focus{outline:0;border-color:var(--bc);box-shadow:0 0 0 3px color-mix(in srgb,var(--bc) 24%,transparent)}
+.ext-na{height:42px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:11px;color:var(--text-secondary);opacity:.45}
+@container (max-width:520px){
+  .ext-table{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+  .ext-row.ext-head{display:none}
+  .ext-row{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:8px 10px;padding:13px 0}
+  .ext-row.single{grid-column:auto;grid-template-columns:1fr}
+  .ext-name{grid-column:1/-1}
+  .ext-na{display:none}
+  .ext-cell::before{content:attr(data-cap);display:block;margin-bottom:4px;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--text-secondary)}
+}
+</style>
+<style id="ext-tiles-v2">
+.sd-ext{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:14px;text-align:left}
+.ext-tile{position:relative;display:flex;flex-direction:column;gap:9px;padding:10px 12px 9px;border:1px solid var(--glass-border);border-radius:13px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--bc) 10%,var(--glass-bg-hover)),var(--glass-bg-hover) 72%)}
+.ext-tile::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--bc)}
+.ext-brand{display:flex;align-items:center;gap:7px;min-height:20px;font-size:.66rem;letter-spacing:.07em;text-transform:uppercase;font-weight:800;color:var(--text-secondary);white-space:nowrap}
+.ext-brand svg{text-transform:none;letter-spacing:0;height:18px;width:auto;flex:none;display:block}
+.ext-brand span{overflow:hidden;text-overflow:ellipsis}
+.ext-brand .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ext-vals{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:8px;margin-top:auto}
+.ext-val{min-width:0}
+.ext-val+.ext-val{border-left:1px solid var(--line);padding-left:10px}
+.ext-num{display:block;font-size:1.25rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ext-num small{font-size:.68rem;font-weight:600;color:var(--text-secondary);margin-left:2px}
+.ext-num.ext-empty{color:var(--text-secondary);opacity:.5}
+.ext-cap{display:block;margin-top:3px;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--text-secondary)}
+.sd-ext-wrap{container-type:inline-size}
+@container (max-width:780px){.sd-ext{grid-template-columns:repeat(2,minmax(0,1fr))}.ext-tile.ext-dual{grid-column:1/-1}}
+</style>
 </head>
 <body>
     <div class="intro-screen" id="introScreen">
@@ -489,10 +525,6 @@
                                 <label for="comment_legacy">Nhận xét Legacy</label>
                                 <textarea id="comment_legacy" placeholder="Viết nhận xét cho tiêu chí này..."></textarea>
                             </div>
-                            <div class="sd-form-item full">
-                                <label for="personalFeeling">Cảm nhận chung</label>
-                                <textarea id="personalFeeling" placeholder="Chia sẻ cảm nhận của bạn về bộ phim..."></textarea>
-                            </div>
                         </div>
                     </div>
                     <div class="sd-form-section">
@@ -500,12 +532,32 @@
                         <div class="sd-form-grid">
                             <div class="sd-form-item"><label for="f_day">Day (số thứ tự ngày xem)</label><input type="number" id="f_day" min="1" step="1" placeholder="88"></div>
                             <div class="sd-form-item"><label for="f_genres">Thể loại (cách nhau bằng dấu phẩy)</label><input type="text" id="f_genres" maxlength="120" list="genreList" placeholder="Giật gân, Trinh thám, Tội phạm"></div>
-                            <div class="sd-form-item"><label for="ext_imdb">IMDb</label><input type="text" id="ext_imdb" maxlength="14" placeholder="8.1/10"></div>
-                            <div class="sd-form-item"><label for="ext_lb">Letterboxd</label><input type="text" id="ext_lb" maxlength="14" placeholder="4.5/5"></div>
-                            <div class="sd-form-item"><label for="ext_rtc">Rotten Tomatoes · chuyên gia</label><input type="text" id="ext_rtc" maxlength="14" placeholder="95%"></div>
-                            <div class="sd-form-item"><label for="ext_rta">Rotten Tomatoes · khán giả</label><input type="text" id="ext_rta" maxlength="14" placeholder="93%"></div>
-                            <div class="sd-form-item"><label for="ext_mc">Metacritic · chuyên gia</label><input type="text" id="ext_mc" maxlength="14" placeholder="82/100"></div>
-                            <div class="sd-form-item"><label for="ext_mu">Metacritic · khán giả</label><input type="text" id="ext_mu" maxlength="14" placeholder="9.1/10"></div>
+                            </div>
+                        <div class="ext-panel">
+                            <div class="ext-panel-head"><h4>Điểm từ các nền tảng</h4><span>Không bắt buộc · nhập theo thang điểm của từng trang</span></div>
+                            <div class="ext-table">
+                                <div class="ext-row ext-head"><span></span><span>Chuyên gia</span><span>Khán giả</span></div>
+                                <div class="ext-row single" style="--bc:#f5c518">
+                                    <div class="ext-name"><i class="ext-dot"></i><span>IMDb<small>thang 10</small></span></div>
+                                    <div class="ext-na" aria-hidden="true">—</div>
+                                    <div class="ext-cell" data-cap="Khán giả"><input type="text" id="ext_imdb" maxlength="14" placeholder="8.1/10" inputmode="text" autocomplete="off" aria-label="IMDb · khán giả"></div>
+                                </div>
+                                <div class="ext-row single" style="--bc:#00c030">
+                                    <div class="ext-name"><i class="ext-dot"></i><span>Letterboxd<small>thang 5</small></span></div>
+                                    <div class="ext-na" aria-hidden="true">—</div>
+                                    <div class="ext-cell" data-cap="Khán giả"><input type="text" id="ext_lb" maxlength="14" placeholder="4.5/5" inputmode="text" autocomplete="off" aria-label="Letterboxd · khán giả"></div>
+                                </div>
+                                <div class="ext-row" style="--bc:#fa320a">
+                                    <div class="ext-name"><i class="ext-dot"></i><span>Rotten Tomatoes<small>phần trăm</small></span></div>
+                                    <div class="ext-cell" data-cap="Chuyên gia"><input type="text" id="ext_rtc" maxlength="14" placeholder="95%" inputmode="text" autocomplete="off" aria-label="Rotten Tomatoes · chuyên gia"></div>
+                                    <div class="ext-cell" data-cap="Khán giả"><input type="text" id="ext_rta" maxlength="14" placeholder="93%" inputmode="text" autocomplete="off" aria-label="Rotten Tomatoes · khán giả"></div>
+                                </div>
+                                <div class="ext-row" style="--bc:#ffbd3f">
+                                    <div class="ext-name"><i class="ext-dot"></i><span>Metacritic<small>thang 100 · 10</small></span></div>
+                                    <div class="ext-cell" data-cap="Chuyên gia"><input type="text" id="ext_mc" maxlength="14" placeholder="82/100" inputmode="text" autocomplete="off" aria-label="Metacritic · chuyên gia"></div>
+                                    <div class="ext-cell" data-cap="Khán giả"><input type="text" id="ext_mu" maxlength="14" placeholder="9.1/10" inputmode="text" autocomplete="off" aria-label="Metacritic · khán giả"></div>
+                                </div>
+                            </div>
                         </div>
                         <datalist id="genreList"><option value="Hành động"><option value="Phiêu lưu"><option value="Hoạt hình"><option value="Hài"><option value="Tội phạm"><option value="Tài liệu"><option value="Chính kịch"><option value="Gia đình"><option value="Giả tưởng"><option value="Lịch sử"><option value="Kinh dị"><option value="Nhạc"><option value="Bí ẩn"><option value="Lãng mạn"><option value="Khoa học viễn tưởng"><option value="Giật gân"><option value="Trinh thám"><option value="Chiến tranh"></datalist>
                     </div>
@@ -557,7 +609,7 @@
                 <span></span>
             </label>
             <div class="poster-container" title="Click to view full image">
-                <img class="movie-poster" alt="" loading="lazy" decoding="async">
+                <img class="movie-poster" alt="" decoding="async" referrerpolicy="no-referrer">
                 <div class="score-badge"></div>
             </div>
             <div class="movie-info">
@@ -648,13 +700,29 @@
         const c = scoreColor(average);
         const genreChips = Array.isArray(item.genres) && item.genres.length ? `<div class="sd-chips">${item.genres.map(g => `<span>${escapeDetail(g)}</span>`).join('')}</div>` : '';
         const e = item.external || {};
+        const extUnit = { imdb: '/10', lb: '/5', rtc: '%', rta: '%', mc: '/100', mu: '/10' };
+        const extNum = (v, key) => {
+            v = String(v || '').trim();
+            if (!v) return '<span class="ext-num ext-empty">—</span>';
+            const m = v.match(/^(\d+(?:[.,]\d+)?)\s*(\/\s*\d+|%)?$/);
+            if (!m) return `<span class="ext-num">${escapeDetail(v)}</span>`;
+            const unit = m[2] ? m[2].replace(/\s/g, '') : extUnit[key];
+            return `<span class="ext-num">${escapeDetail(m[1])}${unit ? `<small>${unit}</small>` : ''}</span>`;
+        };
+        const extLogo = {
+            imdb: '<svg viewBox="0 0 40 20" aria-hidden="true"><rect width="40" height="20" rx="3.5" fill="#f5c518"/><text x="20" y="14.6" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="12.5" fill="#000">IMDb</text></svg>',
+            lb: '<svg viewBox="0 0 36 20" aria-hidden="true"><circle cx="8" cy="10" r="7.5" fill="#ff8000"/><circle cx="18" cy="10" r="7.5" fill="#00e054" fill-opacity=".92"/><circle cx="28" cy="10" r="7.5" fill="#40bcf4" fill-opacity=".92"/></svg>',
+            rt: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11.6" r="7.6" fill="#fa320a"/><path d="M10 4.6C8.4 1.8 5.6 1.9 4.4 3.3c1.9.1 3.3.9 5.6 1.3Zm0 0c.7-2 2.8-2.9 4.8-1.8-1.5.2-2.7.6-4.8 1.8Z" fill="#00912d"/></svg>',
+            mc: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#111"/><circle cx="10" cy="10" r="8.2" fill="none" stroke="#ffbd3f" stroke-width="1.2"/><text x="10" y="14.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="11.5" fill="#ffbd3f">M</text></svg>'
+        };
+        const extTile = (name, color, vals, logo, showName = true) => `<div class="ext-tile${vals.length > 1 ? ' ext-dual' : ''}" style="--bc:${color};--n:${vals.length}"><div class="ext-brand" aria-label="${name}">${extLogo[logo]}<span class="${showName ? '' : 'sr'}">${name}</span></div><div class="ext-vals">${vals.map(([key, cap]) => `<div class="ext-val">${extNum(e[key], key)}<span class="ext-cap">${cap}</span></div>`).join('')}</div></div>`;
         const extTiles = [];
-        if (e.imdb) extTiles.push(['IMDb', e.imdb, '']);
-        if (e.lb) extTiles.push(['Letterboxd', e.lb, '']);
-        if (e.rtc || e.rta) extTiles.push(['Rotten Tomatoes', (e.rtc || '—') + ' · ' + (e.rta || '—'), 'chuyên gia · khán giả']);
-        if (e.mc || e.mu) extTiles.push(['Metacritic', (e.mc || '—') + ' · ' + (e.mu || '—'), 'chuyên gia · khán giả']);
-        const extHtml = extTiles.length ? `<div class="sd-ext">${extTiles.map(([n, v, sub]) => `<div><small>${n}</small><b>${escapeDetail(v)}</b>${sub ? `<i>${sub}</i>` : ''}</div>`).join('')}</div>` : '';
-        const poster = item.image ? `<img src="${escapeDetail(item.image)}" alt="">` : `<span>${escapeDetail(item.title || 'Movie poster')}</span>`;
+        if (e.imdb) extTiles.push(extTile('IMDb', '#f5c518', [['imdb', 'Khán giả']], 'imdb', false));
+        if (e.lb) extTiles.push(extTile('Letterboxd', '#00c030', [['lb', 'Khán giả']], 'lb'));
+        if (e.rtc || e.rta) extTiles.push(extTile('Rotten Tomatoes', '#fa320a', [['rtc', 'Chuyên gia'], ['rta', 'Khán giả']], 'rt'));
+        if (e.mc || e.mu) extTiles.push(extTile('Metacritic', '#ffbd3f', [['mc', 'Chuyên gia'], ['mu', 'Khán giả']], 'mc'));
+        const extHtml = extTiles.length ? `<div class="sd-ext-wrap"><div class="sd-ext">${extTiles.join('')}</div></div>` : '';
+        const poster = item.image ? `<img src="${escapeDetail(item.image)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${escapeDetail(item.title || 'Movie poster')}</span>`;
         scoreDetailContent.innerHTML = `
             <div class="sd-hero">
                 <div class="sd-poster">${poster}</div>
@@ -665,7 +733,6 @@
             <section class="sd-criteria"><div class="sd-section-title">Đánh giá chi tiết · Bấm từng dòng để đọc nhận xét</div>
             ${scoreCriteria.map(([key,en,vi])=>{const v=Number(item.criteria?.[key]?.score);const valid=Number.isFinite(v);const col=valid?scoreColor(v):'var(--text-secondary)';return `<div class="sd-row" style="--sd-color:${col}"><button class="sd-row-head" type="button" aria-expanded="false"><span class="sd-name">${en}<small>${vi}</small></span><span class="sd-track"><span class="sd-fill" data-score="${valid?v:0}"></span></span><span class="sd-pct">${valid?v.toFixed(1)+'%':'—'}</span></button><div class="sd-comment">${escapeDetail(item.criteria?.[key]?.comment || 'Chưa có nhận xét cho tiêu chí này.')}</div></div>`;}).join('')}
             </section>
-            ${item.personalFeeling ? `<section class="sd-feeling"><div class="sd-section-title">Cảm nhận</div><p>${escapeDetail(item.personalFeeling)}</p><div style="margin-top:12px;color:var(--text-secondary);font-size:.85rem">Cảm nhận cá nhân</div></section>` : ''}
         `;
         scoreDetailContent.querySelectorAll('.sd-row-head').forEach(btn=>btn.addEventListener('click',()=>{const row=btn.closest('.sd-row');row.classList.toggle('open');btn.setAttribute('aria-expanded',row.classList.contains('open'));}));
         openOverlay(scoreDetailOverlay);
@@ -721,7 +788,7 @@
         if (!list.length) { statsBody.innerHTML = '<p class="st-empty">Chưa có phim nào.</p>'; return; }
         const withDay = list.filter(m => Number(m.day) > 0).sort((a, b) => Number(b.day) - Number(a.day));
         const noDay = list.filter(m => !(Number(m.day) > 0));
-        const row = m => { const v = Number(m.score) || 0, src = safeSrc(m.image); return `<button type="button" class="tl-row" data-id="${escapeDetail(m.id)}"><span class="tl-day">${Number(m.day) > 0 ? 'Day ' + escapeDetail(m.day) : '—'}</span><span class="tl-poster">${src ? `<img src="${escapeDetail(src)}" alt="" loading="lazy" decoding="async">` : '🎬'}</span><span class="tl-info"><b>${escapeDetail(m.title)}</b><small>${escapeDetail([m.year, m.country].filter(Boolean).join(' · '))}</small></span><span class="tl-score" style="color:${scoreColor(v)}">${v.toFixed(1)}%</span></button>`; };
+        const row = m => { const v = Number(m.score) || 0, src = safeSrc(m.image); return `<button type="button" class="tl-row" data-id="${escapeDetail(m.id)}"><span class="tl-day">${Number(m.day) > 0 ? 'Day ' + escapeDetail(m.day) : '—'}</span><span class="tl-poster">${src ? `<img src="${escapeDetail(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith('🎬')">` : '🎬'}</span><span class="tl-info"><b>${escapeDetail(m.title)}</b><small>${escapeDetail([m.year, m.country].filter(Boolean).join(' · '))}</small></span><span class="tl-score" style="color:${scoreColor(v)}">${v.toFixed(1)}%</span></button>`; };
         statsBody.innerHTML = `<div class="tl-list">${withDay.map(row).join('')}</div>${noDay.length ? `<h4 class="tl-sub">Chưa gán Day (${noDay.length})</h4><div class="tl-list">${noDay.map(row).join('')}</div>` : ''}${withDay.length ? '' : '<p class="st-empty">Chưa phim nào có số Day. Hãy thêm Day khi thêm hoặc sửa phim.</p>'}`;
     }
     function showStatsTab(tab) {
@@ -964,7 +1031,7 @@
     });
     // ===== RENDER =====
     // Dựng thẻ bằng <template> + textContent (không chèn dữ liệu người dùng vào innerHTML)
-    function createCard(item) {
+    function createCard(item, idx = 99) {
         const card = cardTemplate.content.firstElementChild.cloneNode(true);
         const title = item.title ?? '';
         const director = item.director ?? '';
@@ -973,11 +1040,18 @@
         const poster = card.querySelector('.poster-container');
         const img = card.querySelector('.movie-poster');
         if (item.image) {
-            img.loading = 'lazy';
+            // Mobile: 8 ảnh đầu tải ngay; ảnh dưới lazy. Không hạ ưu tiên, không dùng referrer để tránh bị chặn hotlink.
+            img.loading = idx < 8 ? 'eager' : 'lazy';
             img.decoding = 'async';
-            img.fetchPriority = 'low';
-            img.src = item.image;
+            img.referrerPolicy = 'no-referrer';
             img.alt = title;
+            img.onerror = () => {
+                if (!img.dataset.retry) { img.dataset.retry = '1'; setTimeout(() => { img.src = item.image; }, 900); return; }
+                img.remove();
+                poster.classList.add('no-poster');
+                poster.removeAttribute('title');
+            };
+            img.src = item.image;
         } else {
             img.remove();
             poster.classList.add('no-poster');
@@ -1028,7 +1102,7 @@
     }
     function renderReviews(list) {
         const frag = document.createDocumentFragment();
-        list.forEach(item => frag.appendChild(createCard(item)));
+        list.forEach((item, idx) => frag.appendChild(createCard(item, idx)));
         reviewsGrid.replaceChildren(frag);
         for (const id of selectedMovieIds) if (!reviewsById.has(id)) selectedMovieIds.delete(id);
         syncBulkSelectionUI();
@@ -1440,7 +1514,6 @@
         form.reset();
         resetImageState();
         scoreCriteria.forEach(([key])=>{ $('crit_'+key).value=''; $('comment_'+key).value=''; });
-        $('personalFeeling').value='';
         openOverlay(formModalOverlay);
         fields.title.focus();
     });
@@ -1452,7 +1525,6 @@
         editIndexInput.value = id;
         for (const key in fields) fields[key].value = item[key] ?? '';
         scoreCriteria.forEach(([key])=>{ $('crit_'+key).value = item.criteria?.[key]?.score ?? ''; $('comment_'+key).value = item.criteria?.[key]?.comment ?? ''; });
-        $('personalFeeling').value = item.personalFeeling || '';
         $('f_day').value = item.day ?? '';
         $('f_genres').value = Array.isArray(item.genres) ? item.genres.join(', ') : '';
         Object.entries(extFields).forEach(([k, id]) => { $(id).value = item.external?.[k] ?? ''; });
@@ -1498,7 +1570,6 @@
                 score,
                 image: currentImageBase64,
                 criteria: Object.fromEntries(scoreCriteria.map(([key])=>{const raw=$('crit_'+key).value;const value=raw===''?null:Math.min(100,Math.max(0,Number(raw)));return [key,{score:value,comment:$('comment_'+key).value.trim()}];})),
-                personalFeeling: $('personalFeeling').value.trim(),
                 day: parseInt($('f_day').value, 10) || null,
                 genres: [...new Set($('f_genres').value.split(/[,;|/]+/).map(x => x.trim()).filter(Boolean))].slice(0, 8),
                 external: Object.fromEntries(Object.entries(extFields).map(([k, id]) => [k, $(id).value.trim()]))
