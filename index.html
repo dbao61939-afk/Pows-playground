@@ -18,6 +18,16 @@
             var smallDevice = Math.min(screen.width, screen.height) < 768;
             if (l !== 'mobile' && l !== 'pc') l = smallDevice ? 'mobile' : 'pc';
             root.setAttribute('data-layout', l);
+            // Chế độ tiết kiệm: theo lựa chọn đã lưu; chưa chọn thì tự bật trên máy yếu / bật "giảm chuyển động"
+            var sv = null;
+            try { sv = localStorage.getItem('pow_playground_saver'); } catch (e) {}
+            if (sv !== 'on' && sv !== 'off') {
+                var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var low = (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+                          (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+                sv = (rm || low) ? 'on' : 'off';
+            }
+            root.setAttribute('data-saver', sv);
             // Chọn PC trên điện thoại → hiển thị như màn hình máy tính (thu nhỏ)
             if (l === 'pc' && smallDevice) {
                 document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1280');
@@ -215,6 +225,207 @@
 .ext-cap{display:block;margin-top:3px;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--text-secondary)}
 .sd-ext-wrap{container-type:inline-size}
 @container (max-width:780px){.sd-ext{grid-template-columns:repeat(2,minmax(0,1fr))}.ext-tile.ext-dual{grid-column:1/-1}}
+<style id="release-023">
+#tabMusic{overflow-x:clip}
+.music-coming-panel{max-width:100%}
+.music-vinyl-stage{overflow:hidden;max-width:100%}
+.update-announce-btn.has-new::after{content:"";position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--surface)}
+.up-ver{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:14px}
+.up-ver h2{font-size:1.5rem;letter-spacing:-.02em;color:var(--text-main)}
+.up-date{font-size:.82rem;color:var(--text-secondary);font-weight:500}
+.up-vpill{padding:3px 10px;border-radius:999px;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.up-list{list-style:none;padding:0;margin:0 0 16px}
+.up-list li{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:start;padding:11px 13px;margin-bottom:8px;border-radius:13px;background:var(--glass-bg-hover);border:1px solid var(--line);color:var(--text-main);font-size:.93rem;line-height:1.55}
+.up-badge{--c:var(--accent);justify-self:start;min-width:76px;text-align:center;padding:3px 8px;border-radius:8px;font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.up-new{--c:#22c55e}.up-imp{--c:#3b82f6}.up-fix{--c:#f59e0b}.up-rm{--c:#ef4444}
+html[data-theme="light"] .up-new{--c:#15803d}html[data-theme="light"] .up-imp{--c:#1d4ed8}html[data-theme="light"] .up-fix{--c:#b45309}html[data-theme="light"] .up-rm{--c:#b91c1c}
+.up-link{display:block;width:100%;min-height:44px;margin-top:6px;background:none;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+.up-old{margin:0 0 10px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--glass-bg)}
+.up-old[open]{background:var(--glass-bg-hover)}
+.up-old summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text-main)}
+.up-old .up-list{margin-top:4px}
+#updateBody{position:relative;padding-left:24px}
+#updateBody::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--glass-border)}
+#updateBody .up-ver::before,#updateBody .up-old::before{content:"";position:absolute;left:-24px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+#updateBody .up-ver{position:relative}#updateBody .up-ver::before{top:11px}
+#updateBody .up-old{position:relative}#updateBody .up-old::before{top:18px;background:var(--surface);border:2px solid var(--glass-border);box-shadow:none;width:10px;height:10px;left:-23px}
+.update-modal-card{max-width:520px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 16%,var(--surface)),var(--surface) 60%)}
+html[data-layout="mobile"] .up-list li{grid-template-columns:1fr;gap:6px;padding:9px 12px}
+html[data-layout="mobile"] .up-ver h2{font-size:1.3rem}
+.update-modal-card{max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.theme-sep{height:1px;background:var(--line);margin:2px 4px}
+html[data-saver="on"] *,html[data-saver="on"] *::before,html[data-saver="on"] *::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;animation:none !important;transition-duration:.01ms !important}
+html[data-saver="on"] .movie-card,html[data-saver="on"] .glass-panel,html[data-saver="on"] .app-sidebar,html[data-saver="on"] .modal-content,html[data-saver="on"] .update-modal-card,html[data-saver="on"] .floating-sub-menu,html[data-saver="on"] .search-box input{background:var(--surface)}
+html[data-saver="on"] .movie-card:hover{transform:none}
+html[data-layout="mobile"]{--glass-blur:blur(6px)}
+html[data-layout="mobile"] .vinyl-record{width:min(64vw,280px);will-change:auto}
+html[data-layout="mobile"] .music-vinyl-stage{min-height:0;padding:28px 12px}
+html[data-layout="mobile"] .music-coming-panel{min-height:0}
+html[data-layout="mobile"] .modal-content{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+html[data-layout="mobile"] .score-detail-card{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+html[data-layout="mobile"] .close-btn,html[data-layout="mobile"] .score-detail-close,html[data-layout="mobile"] .lightbox-close,html[data-layout="mobile"] .filter-close{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+html[data-layout="mobile"] .close-btn{top:6px;right:6px}
+html[data-layout="mobile"] #openAddModalBtn,html[data-layout="mobile"] .bulk-mode-btn,html[data-layout="mobile"] .bulk-actions button,html[data-layout="mobile"] .filter-reset,html[data-layout="mobile"] .favorites-filter,html[data-layout="mobile"] .theme-option-btn,html[data-layout="mobile"] .st-tab,html[data-layout="mobile"] .update-modal-card .btn-primary{min-height:44px}
+html[data-layout="mobile"] .sort-icon-btn{width:44px;height:44px}
+html[data-layout="mobile"] input,html[data-layout="mobile"] select,html[data-layout="mobile"] textarea{font-size:16px !important}
+.search-box{position:relative}
+.search-box::before{content:"🔍";position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:.95rem;opacity:.6;pointer-events:none;z-index:1}
+html[data-layout] .controls-bar .search-box input{padding-left:42px;padding-right:44px}
+.search-box input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:50%;background:var(--glass-bg-hover);color:var(--text-secondary);cursor:pointer;font-size:.8rem;display:grid;place-items:center}
+.search-clear[hidden]{display:none}
+.search-clear:hover{color:var(--text-main)}
+.filter-result{padding-top:9px;border-top:1px dashed var(--line)}
+.filter-result:empty{display:none}
+html[data-layout="pc"] .cinema-filters{padding:14px 16px}
+html[data-layout="pc"] .filter-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+@media(min-width:1240px){html[data-layout="pc"] #cinemaFilters .filter-controls{grid-template-columns:repeat(5,minmax(0,1fr)) auto}html[data-layout="pc"] #cinemaFilters .filter-controls>select{font-size:.85rem;padding:8px 4px 8px 10px;text-overflow:ellipsis}html[data-layout="pc"] #cinemaFilters .filter-controls>.favorites-filter{width:auto;padding:8px 12px;white-space:nowrap;font-size:.85rem}}
+html[data-layout="pc"] .filter-controls select,html[data-layout="pc"] .favorites-filter{width:100%;min-width:0}
+html[data-layout="mobile"] .controls-bar{position:sticky;top:0;z-index:60;margin-inline:-14px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+</style>
+<style id="compact-search-filter-refresh">
+
+/* ===== Compact Search & Filters refresh ===== */
+.controls-bar{gap:8px;margin-bottom:16px}
+.search-box{min-width:0}
+html[data-layout] .controls-bar .search-box input{
+  min-width:0;width:100%;height:44px;padding-top:9px;padding-bottom:9px;
+  border-radius:12px;font-size:16px
+}
+.sort-icon-btn{width:44px;height:44px;border-radius:12px}
+.filter-toggle-btn{white-space:nowrap}
+.cinema-filters{margin:0 0 18px;padding:12px 14px;border-radius:15px}
+.filter-heading{margin-bottom:8px;font-size:.9rem}
+.filter-controls{gap:8px}
+.filter-controls select,.favorites-filter{min-height:38px;padding:7px 10px;border-radius:10px;font-size:.82rem}
+.filter-result{margin-top:8px;padding-top:7px;font-size:.75rem}
+.filter-reset{padding:5px 8px;font-size:.78rem}
+@media (min-width:769px){
+  html[data-layout="pc"] .controls-bar{margin-bottom:12px}
+  html[data-layout="pc"] #cinemaFilters{padding:10px 12px;margin-bottom:16px}
+  html[data-layout="pc"] #cinemaFilters .filter-heading{margin-bottom:7px}
+  html[data-layout="pc"] #cinemaFilters .filter-controls{
+    display:grid;grid-template-columns:repeat(5,minmax(110px,1fr)) auto;gap:7px
+  }
+  html[data-layout="pc"] #cinemaFilters .filter-controls>*{min-width:0;width:100%}
+  html[data-layout="pc"] #cinemaFilters select{height:38px;min-height:38px;padding:6px 8px;font-size:.78rem}
+  html[data-layout="pc"] #cinemaFilters .favorites-filter{height:38px;min-height:38px;padding:6px 10px;white-space:nowrap;font-size:.78rem}
+  html[data-layout="pc"] .search-box input{height:46px}
+}
+@media (min-width:769px) and (max-width:1050px){
+  html[data-layout="pc"] #cinemaFilters .filter-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-layout="pc"] #cinemaFilters .favorites-filter{grid-column:1/-1}
+}
+@media (max-width:768px){
+  html[data-layout="mobile"] .controls-bar{
+    gap:7px;padding:7px 12px;margin-inline:-14px;margin-bottom:12px
+  }
+  html[data-layout="mobile"] .controls-bar .search-box{flex:1 1 auto;min-width:0}
+  html[data-layout="mobile"] .controls-bar .search-box input{
+    height:42px;padding-left:38px;padding-right:38px;border-radius:11px
+  }
+  html[data-layout="mobile"] .search-box::before{left:12px;font-size:.85rem}
+  html[data-layout="mobile"] .search-clear{width:30px;height:30px;right:5px}
+  html[data-layout="mobile"] .sort-icon-btn{width:42px;height:42px;flex:0 0 42px}
+  html[data-layout="mobile"] .filter-toggle-btn{
+    height:42px!important;min-height:42px;padding:0 11px;border-radius:11px;
+    font-size:.82rem;gap:5px
+  }
+  html[data-layout="mobile"] #cinemaFilters.cinema-filters{
+    max-height:min(78dvh,680px);overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;padding:25px 14px calc(14px + env(safe-area-inset-bottom))
+  }
+  html[data-layout="mobile"] #cinemaFilters .filter-heading{
+    position:sticky;top:-25px;z-index:2;margin:0 -14px 10px;padding:10px 14px 9px;
+    background:var(--surface);border-bottom:1px solid var(--line);font-size:.95rem
+  }
+  html[data-layout="mobile"] #cinemaFilters .filter-controls{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+  }
+  html[data-layout="mobile"] #cinemaFilters select,
+  html[data-layout="mobile"] #cinemaFilters .favorites-filter{
+    width:100%;min-width:0;min-height:42px;height:42px;padding:7px 8px;
+    border-radius:10px;font-size:14px
+  }
+  html[data-layout="mobile"] #cinemaFilters .favorites-filter{grid-column:1/-1}
+  html[data-layout="mobile"] #cinemaFilters .filter-result{
+    margin-top:10px;padding-top:9px;font-size:.78rem
+  }
+}
+@media (max-width:360px){
+  html[data-layout="mobile"] .controls-bar{gap:5px}
+  html[data-layout="mobile"] .filter-toggle-btn{padding:0 8px;font-size:.76rem}
+  html[data-layout="mobile"] .sort-icon-btn{width:39px;flex-basis:39px}
+  html[data-layout="mobile"] #cinemaFilters .filter-controls{grid-template-columns:1fr}
+}
+
+
+/* Smart Search: active filter chips */
+.active-filter-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-5px 0 13px;min-width:0}
+.active-filter-chips[hidden]{display:none}
+.active-filter-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:5px 9px;background:var(--surface);color:var(--text);font-size:.75rem;line-height:1.2}
+.active-filter-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.active-filter-chip b{font-size:.9rem;font-weight:500;opacity:.7}
+.active-filter-clear{border:0;background:transparent;color:var(--muted);font-size:.74rem;padding:5px 7px;cursor:pointer}
+@media(max-width:768px){
+  html[data-layout="mobile"] .active-filter-chips{gap:5px;margin:-4px 0 10px;padding-inline:1px}
+  html[data-layout="mobile"] .active-filter-chip{font-size:.72rem;padding:6px 8px}
+  html[data-layout="mobile"] .active-filter-chip span{max-width:130px}
+  html[data-layout="mobile"] .active-filter-clear{padding:6px 5px}
+}
+
+/* PC: same Minimal Bar + Smart Search pattern */
+@media (min-width:769px){
+  html[data-layout="pc"] .controls-bar{
+    display:flex;align-items:center;gap:9px;margin-bottom:8px
+  }
+  html[data-layout="pc"] .controls-bar .search-box{flex:1 1 auto;min-width:220px}
+  html[data-layout="pc"] .controls-bar .search-box input{
+    height:44px;padding-left:42px;padding-right:42px;border-radius:12px
+  }
+  html[data-layout="pc"] .sort-icon-btn{width:44px;height:44px;flex:0 0 44px}
+  html[data-layout="pc"] .filter-toggle-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    height:44px;padding:0 13px;border-radius:12px;white-space:nowrap;
+    background:var(--glass-bg);border:1px solid var(--glass-border);
+    color:var(--text-main);font:inherit;font-size:.86rem;font-weight:650;cursor:pointer
+  }
+  html[data-layout="pc"] .filter-toggle-btn:hover,
+  html[data-layout="pc"] .filter-toggle-btn.has-filters,
+  html[data-layout="pc"] .filter-toggle-btn[aria-expanded="true"]{
+    border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--glass-bg))
+  }
+  html[data-layout="pc"] #cinemaFilters{
+    display:none;position:relative;margin:8px 0 12px;padding:12px 14px;
+    border-radius:14px;background:var(--surface);border:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow);animation:pc-filter-in .16s ease
+  }
+  html[data-layout="pc"] #cinemaFilters.open{display:block}
+  html[data-layout="pc"] #cinemaFilters .filter-heading{
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:9px
+  }
+  html[data-layout="pc"] #cinemaFilters .filter-close{
+    display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+    border:1px solid var(--line);border-radius:8px;background:var(--glass-bg-hover);
+    color:var(--text-main);cursor:pointer
+  }
+  html[data-layout="pc"] #cinemaFilters .filter-controls{
+    display:grid;grid-template-columns:repeat(5,minmax(110px,1fr)) auto;gap:8px
+  }
+  html[data-layout="pc"] #cinemaFilters .filter-controls>*{min-width:0;width:100%}
+  html[data-layout="pc"] #cinemaFilters select,
+  html[data-layout="pc"] #cinemaFilters .favorites-filter{
+    min-height:38px;height:38px;padding:6px 9px;font-size:.8rem
+  }
+  html[data-layout="pc"] .active-filter-chips{margin:2px 0 13px;gap:7px}
+  html[data-layout="pc"] .active-filter-chip{padding:6px 10px;font-size:.76rem}
+}
+@media (min-width:769px) and (max-width:1100px){
+  html[data-layout="pc"] #cinemaFilters .filter-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-layout="pc"] #cinemaFilters .favorites-filter{grid-column:1/-1}
+}
+@keyframes pc-filter-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
@@ -253,7 +464,7 @@
                         <span>💬<span class="nav-label"> Chatground</span></span>
                     </div>
                     <div class="sidebar-group-title" id="groupCredits" onclick="switchTab('tabCredits')">
-                        <span>📜<span class="nav-label"> Credits</span></span>
+                        <span>⚙️<span class="nav-label"> Settings</span></span>
                     </div>
                 </nav>
             </div>
@@ -271,6 +482,8 @@
                         <button type="button" class="theme-option-btn" onclick="selectTheme('sage')">
                             <span class="theme-dot" style="background: #8fb09a;"></span> Sage Glass
                         </button>
+                        <div class="theme-sep"></div>
+                        <button type="button" class="theme-option-btn" id="saverBtn" onclick="toggleSaver()" aria-pressed="false">⚡ Chế độ tiết kiệm: <b id="saverState">Tắt</b></button>
                     </div>
                 </div>
             </div>
@@ -319,7 +532,8 @@
                 </header>
                 <div class="controls-bar">
                     <div class="search-box">
-                        <input type="search" id="searchInput" placeholder="🔍 Tìm theo tên phim, đạo diễn..." autocomplete="off">
+                        <input type="search" id="searchInput" placeholder="Tìm phim, đạo diễn…" autocomplete="off">
+                        <button type="button" class="search-clear" id="searchClear" aria-label="Xóa tìm kiếm" hidden>✕</button>
                     </div>
                     <label class="sort-icon-btn" id="sortIconBtn" title="Sắp xếp: Mới thêm">
                         <span class="sort-icon" aria-hidden="true">⇅</span>
@@ -329,6 +543,7 @@
                         <span aria-hidden="true">⚙</span> Lọc<span class="filter-count" id="filterCount" hidden></span>
                     </button>
                 </div>
+                <div class="active-filter-chips" id="activeFilterChips" aria-label="Bộ lọc đang áp dụng" hidden></div>
                 <div class="filter-backdrop" id="filterBackdrop" aria-hidden="true"></div>
                 <div class="cinema-filters" id="cinemaFilters" aria-label="Bộ lọc phim">
                     <div class="filter-heading"><span>⌁ Bộ lọc</span><div class="filter-heading-actions"><button type="button" id="resetFiltersBtn" class="filter-reset">Đặt lại</button><button type="button" id="filterCloseBtn" class="filter-close" aria-label="Đóng bộ lọc">✕</button></div></div>
@@ -410,10 +625,14 @@
             </section>
             <section class="tab-content" id="tabCredits">
                 <header class="top-navbar">
-                    <h1 class="page-title">Credits</h1>
+                    <h1 class="page-title">Settings</h1>
                 </header>
+                <div class="glass-panel" id="updatePanel" style="margin-bottom: 20px;">
+                    <h2 style="margin-bottom: 18px; color: var(--text-main);">📜 Lịch sử cập nhật</h2>
+                    <div id="updateBody"></div>
+                </div>
                 <div class="glass-panel">
-                    <h2 style="margin-bottom: 25px; color: var(--text-main);">✨ Project Contributions</h2>
+                    <h2 style="margin-bottom: 25px; color: var(--text-main);">✨ Credits · Project Contributions</h2>
                     <div class="credits-list">
                         <div class="credits-item">
                             <span class="credits-label">Dev</span>
@@ -425,7 +644,7 @@
                         </div>
                         <div class="credits-item">
                             <span class="credits-label">Version</span>
-                            <span class="credits-value">Release 0.2.2</span>
+                            <span class="credits-value" id="creditsVersion">Release 0.2.3</span>
                         </div>
                     </div>
                 </div>
@@ -434,16 +653,11 @@
     </div>
     <div class="update-modal-overlay" id="updateModalOverlay">
         <div class="update-modal-card">
-            <button type="button" class="close-btn" id="closeUpdateModalBtn">✕</button>
+            <button type="button" class="close-btn" id="closeUpdateModalBtn" aria-label="Đóng">✕</button>
             <span class="update-modal-badge">Latest Update!</span>
-            <h2 style="color: var(--text-main); margin-bottom: 12px; font-size: 1.4rem;">✨ Bản cập nhật mới Release 0.2.2</h2>
-            <p style="color: var(--text-secondary); font-size: 1rem; line-height: 1.6; margin-bottom: 20px;">
-                - <b>Nâng cấp và bổ sung tính năng cho Cinema Category</b>🎥<br>
-                &emsp;+Tính năng nổi bật nhất là <b>Bulk Deletion và Thống kê số liệu.</b><br>
-                - Thay đổi định dạng mỗi phim đã lưu, giờ đây mõi phim bấm vào sẽ là một <b>"Card"</b> riêng biệt cung cấp thông tin về phim.<br>
-                - Tối ưu hoá hiệu suất.<br>
-            </p>
+            <div id="updateLatest"></div>
             <button type="button" class="btn-primary" style="width: 100%;" onclick="closeUpdateModal()">Đã hiểu!</button>
+            <button type="button" class="up-link" id="openHistoryBtn">Xem lịch sử cập nhật →</button>
         </div>
     </div>
     <div class="modal-overlay" id="formModalOverlay">
@@ -909,10 +1123,84 @@
             groupPlayground.focus();
         }
     });
-    // ===== UPDATE POPUP =====
-    $('updateIconBtn').addEventListener('click', () => openOverlay(updateModalOverlay));
+    // ===== LỊCH SỬ CẬP NHẬT =====
+    // Thêm bản mới: chèn một mục lên ĐẦU danh sách. t: new = New, imp = Improved, fix = Fixed, rm = Removed (nhãn tiếng Anh, nội dung h tiếng Việt)
+    const UPDATES = [
+        { v: '0.2.3', date: '2026-12-08', items: [
+            { t: 'new', h: '<b>Lịch sử phiên bản update</b> được bổ sung trong Settings, giúp người dùng dễ dàng xem lại các phiên bản trước.' },
+            { t: 'imp', h: 'Cải tiến cách hiển thị Update với thông báo trực quan, nội dung ngắn gọn và cách trình bày rõ ràng hơn, giúp người dùng nhanh chóng nắm bắt những thay đổi mới.' }
+        ] },
+        { v: '0.2.2', date: '', items: [   // TODO: điền ngày phát hành, dạng 'YYYY-MM-DD'
+            { t: 'new', h: 'Mục phim có <b>Chọn để xóa</b> (xóa nhiều phim cùng lúc) và <b>Thống kê</b> số liệu.' },
+            { t: 'imp', h: 'Bấm vào một phim sẽ mở thẻ riêng, hiện thông tin của phim đó.' },
+            { t: 'imp', h: 'Trang chạy nhanh hơn.' }
+        ] },
+        { v: '0.2.1', date: '', items: [   // BẢN NHÁP: soạn từ khác biệt giữa file 0.2.0 và Index2.1, cần bạn xác nhận. TODO: điền ngày phát hành
+            { t: 'new', h: '<b>Sắp xếp phim</b> theo ngày thêm, điểm, năm, tên phim hoặc đạo diễn.' },
+            { t: 'new', h: 'Nút <b>Lọc</b> hiện số bộ lọc đang bật, bộ lọc mở ra gọn hơn trên điện thoại.' },
+            { t: 'new', h: 'Mục <b>Music</b> có trang riêng với đồng hồ đếm ngược ngày ra mắt.' },
+            { t: 'imp', h: 'Menu Dock hiện ra theo từng nút, mượt hơn.' },
+            { t: 'imp', h: 'Thanh điều hướng trên điện thoại được làm lại cho dễ nhìn.' },
+            { t: 'rm', h: 'Gọn lại còn 3 giao diện: Dark, Light và Sage.' }
+        ] },
+        { v: '0.2.0', date: '', items: [   // TODO: điền ngày phát hành
+            { t: 'imp', h: 'Nâng cấp giao diện.' },
+            { t: 'imp', h: '<b>Arc Menu</b> được đổi thành <b>Floating Centre Dock</b>.' },
+            { t: 'imp', h: 'Tối ưu giao diện Liquid Glass 2.0, giúp cải thiện hiệu suất.' },
+            { t: 'new', h: 'Bổ sung <b>bộ lọc theo từng mục</b>.' },
+            { t: 'new', h: '<b>Chính thức</b> hỗ trợ giao diện Mobile.' }
+        ] },
+        { v: '0.1.0', label: 'Beta 0.1.0', date: '', items: [   // TODO: điền ngày phát hành
+            { t: 'new', h: 'Nút xem thông báo Update (📢) nằm ngay cạnh logo Pow\'s Hub.' },
+            { t: 'imp', h: 'Hiệu ứng xuất hiện của Arc Menu mượt mà hơn.' },
+            { t: 'imp', h: 'Tối ưu giao diện Liquid Glass.' },
+            { t: 'new', h: 'Mục mới: <b>Thể thao</b>.' }
+        ] }
+    ];
+    const TAGS = { new: ['up-new', 'New'], imp: ['up-imp', 'Improved'], fix: ['up-fix', 'Fixed'], rm: ['up-rm', 'Removed'] };
+    const SEEN_KEY = 'pow_playground_seen_version';
+    const fmtDate = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+    const itemsHtml = (u) => '<ul class="up-list">' + u.items.map(i => {
+        const [c, l] = TAGS[i.t] || TAGS.imp;
+        return `<li><span class="up-badge ${c}">${l}</span><span class="up-text">${i.h}</span></li>`;
+    }).join('') + '</ul>';
+    const dateHtml = (u) => fmtDate(u.date) ? `<span class="up-date">${fmtDate(u.date)}</span>` : '';
+    function renderUpdates() {
+        const [cur, ...old] = UPDATES;
+        $('updateLatest').innerHTML = `<div class="up-ver"><h2>✨ Release ${cur.v}</h2>${dateHtml(cur)}</div>` + itemsHtml(cur);
+        $('updateBody').innerHTML =
+            `<div class="up-ver"><h2>✨ Release ${cur.v}</h2><span class="up-vpill">Latest</span>${dateHtml(cur)}</div>` + itemsHtml(cur) +
+            old.map(u => `<details class="up-old"><summary>${u.label || 'Release ' + u.v} ${dateHtml(u)}</summary>${itemsHtml(u)}</details>`).join('');
+        const ver = $('creditsVersion');
+        if (ver) ver.textContent = 'Release ' + cur.v;
+    }
+    renderUpdates();
+    const updateBtn = $('updateIconBtn');
+    updateBtn.classList.toggle('has-new', storage.get(SEEN_KEY) !== UPDATES[0].v);
+    // ===== CHẾ ĐỘ TIẾT KIỆM =====
+    const SAVER_KEY = 'pow_playground_saver';
+    function paintSaver() {
+        const on = document.documentElement.dataset.saver === 'on';
+        $('saverState').textContent = on ? 'Bật' : 'Tắt';
+        $('saverBtn').setAttribute('aria-pressed', String(on));
+    }
+    window.toggleSaver = () => {
+        const on = document.documentElement.dataset.saver !== 'on';
+        document.documentElement.setAttribute('data-saver', on ? 'on' : 'off');
+        storage.set(SAVER_KEY, on ? 'on' : 'off');
+        paintSaver();
+        window.dispatchEvent(new Event('pow-saver'));
+    };
+    paintSaver();
+    const markSeen = () => { storage.set(SEEN_KEY, UPDATES[0].v); updateBtn.classList.remove('has-new'); };
     window.closeUpdateModal = () => closeOverlay(updateModalOverlay);
     $('closeUpdateModalBtn').addEventListener('click', closeUpdateModal);
+    updateBtn.addEventListener('click', () => { openOverlay(updateModalOverlay); markSeen(); });
+    $('openHistoryBtn').addEventListener('click', () => {
+        closeUpdateModal();
+        switchTab('tabCredits');
+        $('updatePanel').scrollIntoView({ block: 'start' });
+    });
     // ===== ĐIỀU HƯỚNG =====
     const groupByTab = { tabChatground: 'groupChatground', tabCredits: 'groupCredits' };
     const playgroundBackdrop = $('playgroundBackdrop');
@@ -1394,7 +1682,17 @@
         filterToggleBtn.setAttribute('aria-expanded', 'false');
         filterToggleBtn.focus({ preventScroll: true });
     }
-    filterToggleBtn.addEventListener('click', openFilterSheet);
+    filterToggleBtn.addEventListener('click', () => {
+        if (document.documentElement.dataset.layout === 'pc' && cinemaFilters.classList.contains('open')) {
+            closeFilterSheet();
+        } else {
+            openFilterSheet();
+        }
+    });
+    document.addEventListener('click', (e) => {
+        if (document.documentElement.dataset.layout !== 'pc' || !cinemaFilters.classList.contains('open')) return;
+        if (!e.target.closest('#cinemaFilters') && !e.target.closest('#filterToggleBtn')) closeFilterSheet();
+    });
     filterBackdrop.addEventListener('click', closeFilterSheet);
     $('filterCloseBtn').addEventListener('click', closeFilterSheet);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFilterSheet(); });
@@ -1625,7 +1923,8 @@
 (() => {
     const disc = document.getElementById("interactiveVinyl");
     if (!disc) return;
-    const SPEED = 51;            // độ/giây (~7s một vòng, như cũ)
+    const saverOn = () => document.documentElement.dataset.saver === 'on';
+    let SPEED = saverOn() ? 0 : 51;            // độ/giây (~7s một vòng, như cũ)
     let angle = 0, vel = SPEED, dragging = false, lastPtr = 0, lastT = 0, visible = true, raf = 0;
     const norm = a => ((a % 360) + 360) % 360;
     const angleAt = e => { const r = disc.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
@@ -1662,8 +1961,95 @@
     });
     new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) { lastT = performance.now(); schedule(); } }).observe(disc);
     document.addEventListener("visibilitychange", () => { lastT = performance.now(); schedule(); });
+    window.addEventListener('pow-saver', () => { SPEED = saverOn() ? 0 : 51; lastT = performance.now(); schedule(); });
     schedule();
 })();
 </script>
+<script>
+(function(){var i=document.getElementById('searchInput'),b=document.getElementById('searchClear');if(!i||!b)return;
+function sync(){b.hidden=!i.value}
+i.addEventListener('input',sync);
+b.addEventListener('click',function(){i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));sync();i.focus()});
+sync();})();
+</script>
+
+<script id="smart-search-active-chips">
+(() => {
+  const host = document.getElementById('activeFilterChips');
+  if (!host) return;
+  const definitions = [
+    ['countryFilter', 'Quốc gia'],
+    ['decadeFilter', 'Thập niên'],
+    ['directorFilter', 'Đạo diễn'],
+    ['genreFilter', 'Thể loại'],
+    ['scoreFilter', 'Điểm']
+  ];
+  const favoriteButton = document.getElementById('favoritesFilterBtn');
+
+  function render() {
+    const active = [];
+    definitions.forEach(([id, label]) => {
+      const select = document.getElementById(id);
+      if (!select || !select.value) return;
+      const option = select.options[select.selectedIndex];
+      active.push({label, value: option ? option.textContent.trim() : select.value, target: id});
+    });
+    if (favoriteButton && favoriteButton.getAttribute('aria-pressed') === 'true') {
+      active.push({label: 'Yêu thích', value: 'Chỉ yêu thích', target: 'favoritesFilterBtn'});
+    }
+
+    host.replaceChildren();
+    host.hidden = active.length === 0;
+    active.forEach(item => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'active-filter-chip';
+      chip.setAttribute('aria-label', `Bỏ lọc ${item.label}`);
+      const text = document.createElement('span');
+      text.textContent = `${item.label}: ${item.value}`;
+      const close = document.createElement('b');
+      close.setAttribute('aria-hidden', 'true');
+      close.textContent = '×';
+      chip.append(text, close);
+      chip.addEventListener('click', () => {
+        if (item.target === 'favoritesFilterBtn') {
+          favoriteButton.click();
+        } else {
+          const select = document.getElementById(item.target);
+          if (select) {
+            select.value = '';
+            select.dispatchEvent(new Event('change', {bubbles: true}));
+          }
+        }
+        render();
+      });
+      host.append(chip);
+    });
+
+    if (active.length > 1) {
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'active-filter-clear';
+      clear.textContent = 'Xóa tất cả';
+      clear.addEventListener('click', () => {
+        const reset = document.getElementById('resetFiltersBtn');
+        if (reset) reset.click();
+        render();
+      });
+      host.append(clear);
+    }
+  }
+
+  definitions.forEach(([id]) => {
+    const select = document.getElementById(id);
+    if (select) select.addEventListener('change', render);
+  });
+  if (favoriteButton) favoriteButton.addEventListener('click', render);
+  const reset = document.getElementById('resetFiltersBtn');
+  if (reset) reset.addEventListener('click', render);
+  render();
+})();
+</script>
+
 </body>
 </html>
