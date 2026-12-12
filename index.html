@@ -431,12 +431,13 @@ html[data-layout] .controls-bar .search-box input{
 
 /* ===== Pow's Studio integration ===== */
 #tabMusic .music-studio-shell{
-  width:100%;min-width:0;overflow:hidden;border:1px solid var(--glass-border);
-  border-radius:22px;background:#090b16;box-shadow:var(--glass-shadow);
+  width:100%;min-width:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--glass-border));
+  border-radius:24px;background:var(--surface);
+  box-shadow:var(--glass-shadow),0 0 0 1px color-mix(in srgb,var(--accent) 14%,transparent),0 28px 90px color-mix(in srgb,var(--accent) 16%,transparent);
 }
 #tabMusic .pows-studio-frame{
   display:block;width:100%;height:820px;min-height:680px;border:0;
-  background:#090b16;overflow:hidden;
+  background:var(--surface);overflow:hidden;
 }
 @media(max-width:768px){
   #tabMusic .music-studio-shell{border-radius:16px;margin-bottom:calc(72px + env(safe-area-inset-bottom))}
@@ -700,7 +701,7 @@ html[data-layout="mobile"] .update-announce-btn{
             </div>
             <section class="tab-content active" id="tabCinema">
                 <header class="top-navbar">
-                    <h1 class="page-title" data-i18n="cinema_title">Đánh giá phim</h1>
+                    <h1 class="page-title" data-i18n="cinema_title">Cinema Hub</h1>
                     <button type="button" class="btn-primary" id="openAddModalBtn" data-i18n="add_movie">+ Thêm phim</button>
                 </header>
                 <div class="controls-bar">
@@ -966,17 +967,60 @@ h1{color:var(--hub-ink);text-shadow:0 3px 0 color-mix(in srgb,var(--hub-accent) 
   .legend{font-size:11px;line-height:1.5;padding:0 6px 4px}
 }
 &lt;/style&gt;
+&lt;style id=&quot;mh-polish&quot;&gt;
+/* ===== Music Hub: âm lượng + làm đẹp khung ===== */
+header{align-items:center}
+header&gt;div:first-child{display:flex;align-items:center;gap:12px}
+.eq{display:inline-flex;align-items:flex-end;gap:3px;height:22px;padding:5px 7px;border-radius:10px;background:color-mix(in srgb,var(--hub-accent) 20%,transparent);border:1px solid color-mix(in srgb,var(--hub-accent) 45%,transparent)}
+.eq i{display:block;width:3px;height:30%;border-radius:2px;background:var(--hub-hl);transform-origin:bottom}
+.eq i:nth-child(2){height:60%}.eq i:nth-child(3){height:45%}.eq i:nth-child(4){height:75%}
+@keyframes eqb{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.wrap:has(#room.playing) .eq i{animation:eqb .9s ease-in-out infinite}
+.wrap:has(#room.playing) .eq i:nth-child(2){animation-delay:.2s}.wrap:has(#room.playing) .eq i:nth-child(3){animation-delay:.4s}.wrap:has(#room.playing) .eq i:nth-child(4){animation-delay:.1s}
+.vol{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border:1px solid var(--line);border-radius:999px;background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:0 3px 0 color-mix(in srgb,var(--hub-bg) 60%,#000)}
+.vol .vbtn{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:color-mix(in srgb,var(--hub-accent) 24%,transparent);color:var(--hub-ink);font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .2s,transform .15s}
+.vol .vbtn:hover{background:color-mix(in srgb,var(--hub-accent) 44%,transparent)}.vol .vbtn:active{transform:scale(.92)}
+.vol input[type=range]{-webkit-appearance:none;appearance:none;width:116px;height:28px;margin:0;background:transparent;cursor:pointer;touch-action:none}
+.vol input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--hub-hl) var(--v,100%),color-mix(in srgb,var(--hub-ink) 20%,transparent) var(--v,100%))}
+.vol input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:color-mix(in srgb,var(--hub-ink) 20%,transparent)}
+.vol input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--hub-hl)}
+.vol input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:var(--hub-hl);border:3px solid var(--hub-bg);box-shadow:0 0 0 1px var(--hub-hl),0 2px 8px #0008}
+.vol input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--hub-hl);border:3px solid var(--hub-bg);box-shadow:0 0 0 1px var(--hub-hl)}
+.vol input[type=range]:focus-visible{outline:2px solid var(--hub-hl);outline-offset:2px;border-radius:99px}
+.vol output{font:700 10px Arial,sans-serif;letter-spacing:.06em;min-width:34px;text-align:right;color:var(--hub-dim)}
+.vol.mini{padding:2px 10px 2px 2px}.vol.mini .vbtn{width:30px;height:30px;font-size:14px}.vol.mini input[type=range]{width:84px}
+#crtBtn{height:42px;white-space:nowrap}
+.crt{box-shadow:0 24px 70px #0007,0 0 0 1px color-mix(in srgb,var(--hub-accent) 40%,transparent),0 0 70px color-mix(in srgb,var(--hub-accent) 16%,transparent),inset 0 1px 0 color-mix(in srgb,var(--hub-ink) 14%,transparent)}
+.np{border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 92%,transparent),var(--panel));border:1px solid var(--line);box-shadow:0 14px 38px #0006,inset 0 1px 0 color-mix(in srgb,var(--hub-ink) 10%,transparent);position:relative}
+.np::before{content:&quot;&quot;;position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--hub-hl)}
+.npbar{gap:10px;padding:12px 16px 12px 18px}
+.npbar .pbtn{min-width:40px;height:38px;padding:0 12px}
+.legend{opacity:.8}
+@media(max-width:760px){
+  header{flex-direction:column;align-items:stretch;gap:12px}
+  .hud{width:100%;gap:10px;flex-wrap:wrap}
+  .hud .score{order:1;flex:none}.hud .bar{order:2;flex:1 1 calc(100% - 100px);min-width:0}
+  .hud .vol{order:3;flex:1 1 190px;min-width:0}.hud .vol input[type=range]{flex:1 1 auto;width:auto;min-width:40px}
+  .hud #crtBtn{order:4;flex:none}
+  .npbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:12px 14px 14px 16px}
+  .npbar .npt,.npbar .npinfo{grid-column:1/-1;min-width:0}
+  .npbar .pbtn{min-width:0;padding:0;width:100%}
+  .npbar .vol.mini{grid-column:1/-1;order:9;width:100%}.npbar .vol.mini input[type=range]{flex:1 1 auto;width:auto}
+}
+@media(prefers-reduced-motion:reduce){.wrap:has(#room.playing) .eq i{animation:none}}
+&lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
 &lt;div class=&quot;wrap&quot;&gt;
   &lt;header&gt;
     &lt;div&gt;
       
-      &lt;h1 class=&quot;px&quot;&gt;POW&#x27;S STUDIO&lt;/h1&gt;
+      &lt;span class=&quot;eq&quot; aria-hidden=&quot;true&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;&lt;h1 class=&quot;px&quot;&gt;POW&#x27;S STUDIO&lt;/h1&gt;
     &lt;/div&gt;
     &lt;div class=&quot;hud&quot;&gt;
       &lt;span class=&quot;score px&quot; id=&quot;score&quot;&gt;0/10&lt;/span&gt;
       &lt;div class=&quot;bar&quot; id=&quot;bar&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;vol&quot; id=&quot;volHud&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;vbtn&quot;&gt;&lt;/button&gt;&lt;input type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;1&quot; value=&quot;100&quot;&gt;&lt;output aria-hidden=&quot;true&quot;&gt;&lt;/output&gt;&lt;/div&gt;
       &lt;button class=&quot;pbtn&quot; id=&quot;crtBtn&quot; data-i18n=&quot;crt_on&quot;&gt;CRT: BẬT&lt;/button&gt;
     &lt;/div&gt;
   &lt;/header&gt;
@@ -1069,6 +1113,7 @@ h1{color:var(--hub-ink);text-shadow:0 3px 0 color-mix(in srgb,var(--hub-accent) 
           &lt;input type=&quot;file&quot; id=&quot;addFile&quot; accept=&quot;audio/*&quot; multiple&gt;
         &lt;/div&gt;
         &lt;ul class=&quot;tl&quot; id=&quot;trackList&quot;&gt;&lt;/ul&gt;
+        &lt;p class=&quot;mnote&quot; id=&quot;syncNote&quot; hidden&gt;&lt;/p&gt;
         &lt;p class=&quot;mnote&quot; data-i18n=&quot;rack_note&quot;&gt;Link được lưu cho lần sau. File từ máy chỉ nghe trong lần mở này.&lt;/p&gt;
         &lt;div class=&quot;mrow&quot;&gt;&lt;button class=&quot;pbtn&quot; id=&quot;rackClose&quot; type=&quot;button&quot; data-i18n=&quot;close&quot;&gt;ĐÓNG&lt;/button&gt;&lt;/div&gt;
       &lt;/div&gt;
@@ -1088,6 +1133,7 @@ h1{color:var(--hub-ink);text-shadow:0 3px 0 color-mix(in srgb,var(--hub-accent) 
       &lt;button class=&quot;pbtn&quot; id=&quot;npPause&quot; type=&quot;button&quot; aria-label=&quot;Tạm dừng / tiếp tục&quot; data-i18n-attr=&quot;aria-label:aria_pause&quot;&gt;❚❚&lt;/button&gt;
       &lt;button class=&quot;pbtn&quot; id=&quot;npStop&quot; type=&quot;button&quot; aria-label=&quot;Dừng&quot; data-i18n-attr=&quot;aria-label:aria_stop&quot;&gt;■&lt;/button&gt;
       &lt;button class=&quot;pbtn&quot; id=&quot;npNext&quot; type=&quot;button&quot; aria-label=&quot;Bài sau&quot; data-i18n-attr=&quot;aria-label:aria_next&quot;&gt;⏭&lt;/button&gt;
+      &lt;div class=&quot;vol mini&quot; id=&quot;npVol&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;vbtn&quot;&gt;&lt;/button&gt;&lt;input type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;1&quot; value=&quot;100&quot;&gt;&lt;/div&gt;
       &lt;button class=&quot;pbtn&quot; id=&quot;npSize&quot; type=&quot;button&quot; aria-label=&quot;Phóng to / thu nhỏ khung video&quot; title=&quot;Phóng to / thu nhỏ&quot; data-i18n-attr=&quot;aria-label:aria_size;title:aria_size&quot;&gt;⤢&lt;/button&gt;
       &lt;button class=&quot;pbtn&quot; id=&quot;npMin&quot; type=&quot;button&quot; aria-label=&quot;Ẩn / hiện khung video&quot; title=&quot;Ẩn / hiện khung video&quot; data-i18n-attr=&quot;aria-label:aria_min;title:aria_min&quot;&gt;▾&lt;/button&gt;
     &lt;/div&gt;
@@ -1131,12 +1177,17 @@ let ctx = null, music = false, lampOn = true;
 
 // ===== ÂM THANH: bíp 8-bit + beat boom-bap tự tạo =====
 const A = () =&gt; (ctx = ctx || new (window.AudioContext || window.webkitAudioContext)());
+// ===== ÂM LƯỢNG CHUNG: hiệu ứng 8-bit, beat, file mp3, YouTube, SoundCloud (Spotify tự quản lý trong khung phát) =====
+let VOL = 1, MUTED = false, master = null;
+try { const v = parseFloat(localStorage.getItem(&#x27;pows_studio_volume&#x27;)); if (v &gt;= 0 &amp;&amp; v &lt;= 1) VOL = v; MUTED = localStorage.getItem(&#x27;pows_studio_muted&#x27;) === &#x27;1&#x27;; } catch (e) {}
+const effVol = () =&gt; MUTED ? 0 : VOL;
+const out = c =&gt; { if (!master || master.context !== c) { master = c.createGain(); master.connect(c.destination); } master.gain.value = effVol(); return master; };
 function tone(f, d, type = &#x27;square&#x27;, v = .04, slide) {
   try {
     const c = A(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
     o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + d);
+    o.connect(g).connect(out(c)); o.start(t); o.stop(t + d);
   } catch (e) {}
 }
 function noise(d, v = .05) {
@@ -1145,7 +1196,7 @@ function noise(d, v = .05) {
     for (let i = 0; i &lt; n; i++) x[i] = Math.random() * 2 - 1;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b;
     g.gain.setValueAtTime(v, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d);
-    s.connect(g).connect(c.destination); s.start();
+    s.connect(g).connect(out(c)); s.start();
   } catch (e) {}
 }
 const blip = () =&gt; tone(880, .06, &#x27;square&#x27;, .03);
@@ -1232,12 +1283,78 @@ document.querySelectorAll(&#x27;.hs&#x27;).forEach(h =&gt; {
 
 
 // ===== KỆ ĐĨA THAN: file, YouTube, Spotify, SoundCloud =====
-const audio = new Audio(); audio.preload = &#x27;none&#x27;;
+const audio = new Audio(); audio.preload = &#x27;none&#x27;; audio.volume = effVol();
+const volText = () =&gt; ({ en: [&#x27;Volume&#x27;, &#x27;Mute / unmute&#x27;, &#x27;Spotify controls its own volume in the player&#x27;], zh: [&#x27;音量&#x27;, &#x27;静音 / 取消静音&#x27;, &#x27;Spotify 请在播放器内调整音量&#x27;] }[LANG] || [&#x27;Âm lượng&#x27;, &#x27;Tắt / bật tiếng&#x27;, &#x27;Spotify tự chỉnh âm lượng trong khung phát&#x27;]);
+function embedVolume() {
+  const fr = document.getElementById(&#x27;npFrame&#x27;).querySelector(&#x27;iframe&#x27;), t = cur &gt;= 0 ? tracks[cur] : null; if (!fr || !fr.contentWindow || !t) return;
+  const v = Math.round(effVol() * 100);
+  try {
+    if (t.kind === &#x27;youtube&#x27;) { const m = f =&gt; fr.contentWindow.postMessage(JSON.stringify({ event: &#x27;command&#x27;, func: f, args: f === &#x27;setVolume&#x27; ? [v] : [] }), &#x27;*&#x27;); m(&#x27;setVolume&#x27;); m(v === 0 ? &#x27;mute&#x27; : &#x27;unMute&#x27;); }
+    else if (t.kind === &#x27;soundcloud&#x27;) fr.contentWindow.postMessage(JSON.stringify({ method: &#x27;setVolume&#x27;, value: v }), &#x27;https://w.soundcloud.com&#x27;);
+  } catch (e) {}
+}
+function paintVolume() {
+  const v = Math.round(effVol() * 100), icon = v === 0 ? &#x27;🔇&#x27; : v &lt; 40 ? &#x27;🔈&#x27; : v &lt; 75 ? &#x27;🔉&#x27; : &#x27;🔊&#x27;, tx = volText();
+  document.querySelectorAll(&#x27;.vol&#x27;).forEach(w =&gt; {
+    const r = w.querySelector(&#x27;input&#x27;), b = w.querySelector(&#x27;button&#x27;), o = w.querySelector(&#x27;output&#x27;);
+    r.value = Math.round(VOL * 100); r.style.setProperty(&#x27;--v&#x27;, (MUTED ? 0 : Math.round(VOL * 100)) + &#x27;%&#x27;); r.setAttribute(&#x27;aria-label&#x27;, tx[0]); r.setAttribute(&#x27;aria-valuetext&#x27;, v + &#x27;%&#x27;);
+    b.textContent = icon; b.setAttribute(&#x27;aria-label&#x27;, tx[1]); b.title = tx[1]; b.setAttribute(&#x27;aria-pressed&#x27;, String(MUTED));
+    if (o) o.textContent = v + &#x27;%&#x27;;
+  });
+  try { const sp = document.getElementById(&#x27;npVol&#x27;); if (sp) sp.title = cur &gt;= 0 &amp;&amp; tracks[cur] &amp;&amp; tracks[cur].kind === &#x27;spotify&#x27; ? tx[2] : tx[0]; } catch (e) {}  // tracks có thể chưa khởi tạo ở lần gọi đầu
+}
+function setVolume(v, muted) {
+  if (typeof v === &#x27;number&#x27;) VOL = Math.max(0, Math.min(1, v)); if (typeof muted === &#x27;boolean&#x27;) MUTED = muted;
+  if (VOL === 0) MUTED = false;
+  try { localStorage.setItem(&#x27;pows_studio_volume&#x27;, String(VOL)); localStorage.setItem(&#x27;pows_studio_muted&#x27;, MUTED ? &#x27;1&#x27; : &#x27;0&#x27;); } catch (e) {}
+  audio.volume = effVol();
+  if (master &amp;&amp; ctx) master.gain.setTargetAtTime(effVol(), ctx.currentTime, .02);
+  embedVolume(); paintVolume();
+}
+document.querySelectorAll(&#x27;.vol&#x27;).forEach(w =&gt; {
+  w.querySelector(&#x27;input&#x27;).addEventListener(&#x27;input&#x27;, e =&gt; setVolume(e.target.value / 100, false));
+  w.querySelector(&#x27;button&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; { if (MUTED || effVol() === 0) setVolume(VOL === 0 ? .5 : VOL, false); else setVolume(undefined, true); });
+});
+window.addEventListener(&#x27;message&#x27;, ev =&gt; { if (ev.data &amp;&amp; ev.data.type === &#x27;POW_LANG_SYNC&#x27;) setTimeout(paintVolume, 0); });
+paintVolume();
 const tracks = []; let cur = -1, embedOn = false, metaTimer = 0, metaFor = &#x27;&#x27;;
 const KIND = { audio: &#x27;FILE&#x27;, youtube: &#x27;YT&#x27;, spotify: &#x27;SP&#x27;, soundcloud: &#x27;SC&#x27; };
 const EMBED_OK = /^https:\/\/(www\.youtube\.com|open\.spotify\.com|w\.soundcloud\.com)\//;
 try { JSON.parse(localStorage.getItem(&#x27;pows_tracks2&#x27;) || &#x27;[]&#x27;).forEach(t =&gt; { if (t &amp;&amp; t.src &amp;&amp; KIND[t.kind]) tracks.push({ title: String(t.title || T(&#x27;song&#x27;)), artist: String(t.artist || &#x27;&#x27;), src: String(t.src), kind: t.kind, embed: t.embed ? String(t.embed) : &#x27;&#x27; }); }); } catch (e) {}
 const saveTracks = () =&gt; { try { localStorage.setItem(&#x27;pows_tracks2&#x27;, JSON.stringify(tracks.filter(t =&gt; !t.local))); } catch (e) {} };
+// ===== ĐỒNG BỘ: danh sách bài lưu trên Firestore thông qua trang chính (khung này không có Firebase) =====
+// Chưa nhận được dữ liệu từ trang chính (offline / chạy riêng) thì vẫn dùng localStorage như cũ.
+let SYNC = false;
+const toParent = m =&gt; { try { parent.postMessage(m, &#x27;*&#x27;); } catch (e) {} };
+const syncText = () =&gt; ({ en: &#x27;☁ Your playlist syncs across devices&#x27;, zh: &#x27;☁ 播放列表已跨设备同步&#x27; }[LANG] || &#x27;☁ Danh sách nhạc được đồng bộ trên mọi thiết bị&#x27;);
+function showSyncNote() { const n = document.getElementById(&#x27;syncNote&#x27;); if (!n) return; n.hidden = !SYNC; n.textContent = syncText(); }
+function applyRemote(list) {
+  const remote = (Array.isArray(list) ? list : []).filter(t =&gt; t &amp;&amp; t.id &amp;&amp; t.src &amp;&amp; KIND[t.kind])
+    .map(t =&gt; ({ id: String(t.id), title: String(t.title || T(&#x27;song&#x27;)), artist: String(t.artist || &#x27;&#x27;), src: String(t.src), kind: t.kind, embed: t.embed ? String(t.embed) : &#x27;&#x27; }));
+  if (!SYNC) {
+    SYNC = true;
+    // Chuyển một lần các bài đang lưu trong trình duyệt lên Firestore (bỏ qua bài đã có)
+    try {
+      if (!localStorage.getItem(&#x27;pows_tracks_migrated&#x27;)) {
+        const old = JSON.parse(localStorage.getItem(&#x27;pows_tracks2&#x27;) || &#x27;[]&#x27;)
+          .filter(t =&gt; t &amp;&amp; t.src &amp;&amp; KIND[t.kind] &amp;&amp; !remote.some(r =&gt; r.src === t.src))
+          .map(t =&gt; ({ title: String(t.title || &#x27;&#x27;), artist: String(t.artist || &#x27;&#x27;), src: String(t.src), kind: t.kind, embed: t.embed ? String(t.embed) : &#x27;&#x27; }));
+        if (old.length) toParent({ type: &#x27;POW_TRACKS_MIGRATE&#x27;, tracks: old });
+        localStorage.setItem(&#x27;pows_tracks_migrated&#x27;, &#x27;1&#x27;);
+      }
+    } catch (e) {}
+  }
+  const playing = cur &gt;= 0 ? tracks[cur] : null, locals = tracks.filter(t =&gt; t.local);
+  tracks.length = 0; remote.forEach(t =&gt; tracks.push(t)); locals.forEach(t =&gt; tracks.push(t));
+  if (playing) { const k = tracks.findIndex(t =&gt; t.src === playing.src &amp;&amp; t.kind === playing.kind); if (k &gt;= 0) cur = k; else stopAll(); }
+  saveTracks(); renderTracks(); showSyncNote();
+}
+window.addEventListener(&#x27;message&#x27;, ev =&gt; {
+  const d = ev.data; if (!d || typeof d !== &#x27;object&#x27;) return;
+  if (d.type === &#x27;POW_TRACKS_SYNC&#x27;) applyRemote(d.tracks);
+  else if (d.type === &#x27;POW_TRACK_ERROR&#x27;) { const st = document.getElementById(&#x27;addStatus&#x27;); if (st) st.textContent = ({ en: &#x27;Could not sync this change. Please try again.&#x27;, zh: &#x27;同步失败，请重试。&#x27; }[LANG] || &#x27;Không đồng bộ được thay đổi này. Vui lòng thử lại.&#x27;); }
+  else if (d.type === &#x27;POW_LANG_SYNC&#x27;) setTimeout(showSyncNote, 0);
+});
 
 function parseLink(u) {
   let m;
@@ -1280,8 +1397,9 @@ $(&#x27;addUrlBtn&#x27;).onclick = async () =&gt; {
   if (!/^https?:\/\//i.test(u)) { $(&#x27;addStatus&#x27;).textContent = T(&#x27;need_http&#x27;); return; }
   const info = parseLink(u); let title = $(&#x27;addTitle&#x27;).value.trim(), artist = $(&#x27;addArtist&#x27;).value.trim();
   if (!title &amp;&amp; info.oembed) { $(&#x27;addStatus&#x27;).textContent = T(&#x27;fetching&#x27;); const m = await fetchMeta(info); if (m) { title = m.title; artist = artist || m.artist; } }
-  tracks.push({ title: title || (info.kind === &#x27;audio&#x27; ? fileTitle(u) : T(&#x27;song_k&#x27;) + KIND[info.kind]), artist, src: u, kind: info.kind, embed: info.embed || &#x27;&#x27; });
-  saveTracks(); [&#x27;addUrl&#x27;, &#x27;addTitle&#x27;, &#x27;addArtist&#x27;].forEach(k =&gt; $(k).value = &#x27;&#x27;); $(&#x27;addStatus&#x27;).textContent = T(&#x27;added&#x27;); tone(660, .08); renderTracks();
+  const nt = { title: title || (info.kind === &#x27;audio&#x27; ? fileTitle(u) : T(&#x27;song_k&#x27;) + KIND[info.kind]), artist, src: u, kind: info.kind, embed: info.embed || &#x27;&#x27; };
+  if (SYNC) toParent({ type: &#x27;POW_TRACK_ADD&#x27;, track: nt }); else { tracks.push(nt); saveTracks(); }
+  [&#x27;addUrl&#x27;, &#x27;addTitle&#x27;, &#x27;addArtist&#x27;].forEach(k =&gt; $(k).value = &#x27;&#x27;); $(&#x27;addStatus&#x27;).textContent = T(&#x27;added&#x27;); tone(660, .08); renderTracks();
 };
 $(&#x27;addFileBtn&#x27;).onclick = () =&gt; $(&#x27;addFile&#x27;).click();
 $(&#x27;addFile&#x27;).addEventListener(&#x27;change&#x27;, e =&gt; {
@@ -1347,11 +1465,14 @@ function playTrack(i) {
     let u2 = t.embed; if (t.kind === &#x27;youtube&#x27;) { if (!/enablejsapi/.test(u2)) u2 += &#x27;&amp;enablejsapi=1&#x27;; if (/^https?:$/.test(location.protocol)) u2 += &#x27;&amp;origin=&#x27; + encodeURIComponent(location.origin); }
     const f = document.createElement(&#x27;iframe&#x27;); f.src = u2; f.dataset.k = t.kind; f.title = t.title; f.referrerPolicy = &#x27;strict-origin-when-cross-origin&#x27;;
     f.allow = &#x27;autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture&#x27;; f.style.cssText = &#x27;width:100%;border:0;height:&#x27; + ({ youtube: 220, spotify: 152, soundcloud: 120 }[t.kind]) + &#x27;px&#x27;;
+    f.addEventListener(&#x27;load&#x27;, () =&gt; { embedVolume(); setTimeout(embedVolume, 900); setTimeout(embedVolume, 2500); });
     $(&#x27;npFrame&#x27;).appendChild(f); embedOn = true;
   }
-  updateState();
+  paintVolume(); updateState();
 }
 function delTrack(i) {
+  const tr = tracks[i]; if (!tr) return;
+  if (SYNC &amp;&amp; tr.id) { if (i === cur) stopAll(); toParent({ type: &#x27;POW_TRACK_DELETE&#x27;, id: tr.id }); return; }  // danh sách tự cập nhật khi Firestore trả về
   if (i === cur) stopAll(); else if (i &lt; cur) cur--;
   if (tracks[i].local) URL.revokeObjectURL(tracks[i].src);
   tracks.splice(i, 1); saveTracks(); renderTracks();
@@ -1671,7 +1792,7 @@ say(&#x27;POW&#x27;, &#x27;...&#x27;);
     </template>
 <script id="pow-i18n-runtime">
 (function(){
-  const D = {"en":{"choose_layout":"Choose your layout","best_device":"★ Best for your device","update_title":"See the latest update notes","open_pg":"Open Playground","theme_title":"Customize theme","cat_title":"Meow! Click me!","dock_aria":"Playground categories","dock_hint":"CHOOSE A SPACE","nav_cinema":"Cinema","nav_music":"Music","nav_books":"Books","nav_gaming":"Gaming","nav_sports":"Sports","soon":"Soon","soon_title":"Coming soon","cinema_title":"Cinema Reviews","add_movie":"+ Add Movie","search_ph":"🔍 Search movie title, director...","sort_aria":"Sort movies","filter_btn":"Filter","filters":"⌁ Filters","reset":"Reset","close_filters":"Close filters","filters_aria":"Cinema filters","f_country":"Filter by country","f_decade":"Filter by decade","f_director":"Filter by director","f_score":"Filter by score","sort_newest":"Newest added","sort_score-desc":"Score: high → low","sort_score-asc":"Score: low → high","sort_year-desc":"Year: newest first","sort_year-asc":"Year: oldest first","sort_title-asc":"Title: A → Z","sort_title-desc":"Title: Z → A","sort_director-asc":"Director: A → Z","sort_director-desc":"Director: Z → A","score_all":"All ratings","score_90-100":"90–100 points · Excellent","score_80-90":"80–under 90 points · Very good","score_70-80":"70–under 80 points · Good","score_60-70":"60–under 70 points · Average","score_0-60":"0–under 60 points · Below average","card_fav_add":"Add to Favorites","card_fav_remove":"Remove from Favorites","card_edit":"Edit review","card_delete":"Delete review","card_more":"More options","card_zoom":"Click to view full image","dir":"Dir:","fav_only":"Favorites only","showing":"Showing {v} of {n} movies","empty_fav":"No favorites yet. Tap ♡ on a movie to add it to Favorites.","empty_filter":"No movies match the current filters.","empty_none":"No movies yet. Tap \"+ Add Movie\" to add the first one!","load_err":"⚠️ Could not load the movie list. Please try again later.","sort_prefix":"Sort: ","all_countries":"All countries","all_decades":"All decades","all_directors":"All directors","chat_soon":"Coming soon...","chat_desc":"The chat feature is under construction.","credits_h":"✨ Project Contributions","cr_ui":"UI & customs","cr_ver":"Version","upd_badge":"Latest Update!","upd_h":"✨ Release 0.3 Update","upd_body":"- UI upgrades.🔥<br>- <b>Arch Menu → Floating Centre Dock.</b>🪟<br>- Liquid Glass 2.0 tuning for better performance.👓<br>- Added <b>per-section filters.</b><br>- ‼️<b>OFFICIAL</b> Mobile layout support.📱<br>","upd_ok":"Got it!","form_add":"✨ Add New Movie","form_edit":"✏️ Edit Movie Review","l_title":"Title","l_director":"Director","l_year":"Year","l_country":"Country","l_score":"Score (0.0 - 100.0)","l_poster":"Poster Image","save_movie":"Save Movie","saving":"Saving...","img_read_err":"Could not read the image file.","img_processing":"Processing image...","img_ready":"✓ Image ready (~{kb} KB)","img_keep":"Leave empty to keep the current image.","fav_fail":"Could not update Favorites: ","this_movie":"this movie","del_confirm":"Delete {name}?","del_fail":"Delete failed: ","save_fail":"Save failed: ","ach_h":"ACHIEVEMENT UNLOCKED!","ach_title":"Title:","ach_name":"\"Cats Lover\"","ach_ok":"Awesome!","lightbox_alt":"Fullscreen poster","lang_aria":"Language / Ngôn ngữ","nav_playground":"Playground","nav_chatground":"Chatground","nav_settings":"Settings","music_title":"Music Hub","language_label":"Language","language_desc":"Choose the Playground display language. Your choice is saved on this device.","theme_dark":"Dark Glass","theme_light":"Light Glass","theme_sage":"Sage Glass","saver_label":"Performance Saver","saver_on":"On","saver_off":"Off","search_clear":"Clear search","sort_day-desc":"Date: newest first","sort_day-asc":"Date: oldest first","active_filters":"Active filters","all_genres":"All genres","f_genre":"Filter by genre","stats_timeline":"📊 Statistics · Timeline","select_delete":"☑ Select to delete","selected_count":"{n} movies selected","select_visible":"Select visible movies","deselect":"Clear selection","delete_selected":"🗑 Delete selected","cancel":"Cancel","history_title":"📜 Update history","credits_title":"✨ Credits · Project Contributions","update_history":"View update history →","tag_new":"New","tag_improved":"Improved","tag_fixed":"Fixed","tag_removed":"Removed","latest":"Latest","close":"Close","l_poster_url":"Poster URL (HTTPS)","average_criteria":"⚖ Average 6 criteria","more_info":"Additional information (optional)","day_order":"Day (viewing order)","genres_label":"Genres (comma-separated)","platform_scores":"Scores from other platforms","stats_tab":"📊 Statistics","timeline_tab":"🗓 Timeline","backup_json":"⬇ Back up data (JSON)","experts":"Critics","audience":"Audience","poster_url":"Poster URL (TMDB or HTTPS image)","poster_upload":"Or upload a poster image","score_detail":"Detailed review (0–100)","all_scores":"All score ranges","empty_genre":"All genres","remove_filter":"Remove filter","clear_all":"Clear all","crit_plot":"Plot — Story & Screenwriting (%)","comment_plot":"Plot feedback","crit_character":"Character — Characters & Acting (%)","comment_character":"Character feedback","crit_visual":"Visual Aesthetics (%)","comment_visual":"Visual aesthetics feedback","crit_audio":"Audio Aesthetics (%)","comment_audio":"Audio aesthetics feedback","crit_theme":"Theme — Message & Philosophy (%)","comment_theme":"Theme feedback","crit_legacy":"Legacy — Legacy & Impact (%)","comment_legacy":"Legacy feedback","empty_score":"Leave blank if not rated","write_comment":"Write feedback for this criterion...","platform_optional":"Optional · enter scores using each platform’s scale","scale_10":"scale of 10","scale_5":"scale of 5","scale_percent":"percentage","scale_100_10":"scale of 100 · 10","poster_hint":"Using a URL keeps the poster lightweight instead of embedding the image in Firestore.","credits_version":"Version"},"vi":{"choose_layout":"Chọn giao diện","best_device":"★ Hợp với máy bạn","update_title":"Xem thông báo cập nhật mới nhất","open_pg":"Mở Playground","theme_title":"Tùy chỉnh giao diện","cat_title":"Meo! Bấm vào mình đi!","dock_aria":"Danh mục Playground","dock_hint":"CHỌN KHÔNG GIAN","nav_cinema":"Phim ảnh","nav_music":"Âm nhạc","nav_books":"Sách","nav_gaming":"Game","nav_sports":"Thể thao","soon":"Sắp có","soon_title":"Sắp ra mắt","cinema_title":"Đánh giá phim","add_movie":"+ Thêm phim","search_ph":"🔍 Tìm tên phim, đạo diễn...","sort_aria":"Sắp xếp phim","filter_btn":"Lọc","filters":"⌁ Bộ lọc","reset":"Đặt lại","close_filters":"Đóng bộ lọc","filters_aria":"Bộ lọc phim","f_country":"Lọc theo quốc gia","f_decade":"Lọc theo thập niên","f_director":"Lọc theo đạo diễn","f_score":"Lọc theo điểm","sort_newest":"Mới thêm nhất","sort_score-desc":"Điểm: cao → thấp","sort_score-asc":"Điểm: thấp → cao","sort_year-desc":"Năm: mới nhất trước","sort_year-asc":"Năm: cũ nhất trước","sort_title-asc":"Tên phim: A → Z","sort_title-desc":"Tên phim: Z → A","sort_director-asc":"Đạo diễn: A → Z","sort_director-desc":"Đạo diễn: Z → A","score_all":"Mọi mức điểm","score_90-100":"90–100 điểm · Xuất sắc","score_80-90":"80–dưới 90 điểm · Rất tốt","score_70-80":"70–dưới 80 điểm · Tốt","score_60-70":"60–dưới 70 điểm · Trung bình","score_0-60":"0–dưới 60 điểm · Dưới trung bình","card_fav_add":"Thêm vào Yêu thích","card_fav_remove":"Bỏ khỏi Yêu thích","card_edit":"Sửa đánh giá","card_delete":"Xoá đánh giá","card_more":"Thêm tuỳ chọn","card_zoom":"Bấm để xem ảnh lớn","dir":"Đạo diễn:","fav_only":"Chỉ phim yêu thích","showing":"Hiển thị {v}/{n} phim","empty_fav":"Chưa có phim yêu thích. Hãy nhấn ♡ trên một bộ phim để thêm vào Yêu thích.","empty_filter":"Không tìm thấy phim phù hợp với bộ lọc hiện tại.","empty_none":"Chưa có phim nào. Bấm \"+ Thêm phim\" để thêm phim đầu tiên!","load_err":"⚠️ Không tải được danh sách phim. Vui lòng thử lại sau.","sort_prefix":"Sắp xếp: ","all_countries":"Tất cả quốc gia","all_decades":"Tất cả thập niên","all_directors":"Tất cả đạo diễn","chat_soon":"Sắp ra mắt...","chat_desc":"Tính năng trò chuyện đang trong quá trình xây dựng.","credits_h":"✨ Đóng góp cho dự án","cr_ui":"Giao diện, customs","cr_ver":"Phiên bản","upd_badge":"Bản cập nhật mới!","upd_h":"✨ Cập nhật Release 0.3","upd_body":"- Nâng cấp về giao diện.🔥<br>- <b>Arch Menu → Floating Centre Dock.</b>🪟<br>- Tối ưu hoá giao diện Liquid Glass 2.0 giúp cải thiện hiệu suất.👓<br>- Bổ sung <b>Filter theo từng mục.</b><br>- ‼️<b>CHÍNH THỨC</b> hỗ trợ giao diện Mobile.📱<br>","upd_ok":"Đã hiểu!","form_add":"✨ Thêm phim mới","form_edit":"✏️ Sửa đánh giá phim","l_title":"Tên phim","l_director":"Đạo diễn","l_year":"Năm","l_country":"Quốc gia","l_score":"Điểm (0.0 - 100.0)","l_poster":"Ảnh poster","save_movie":"Lưu phim","saving":"Đang lưu...","img_read_err":"Không đọc được file ảnh.","img_processing":"Đang xử lý ảnh...","img_ready":"✓ Ảnh sẵn sàng (~{kb} KB)","img_keep":"Để trống nếu muốn giữ ảnh hiện tại.","fav_fail":"Không thể cập nhật Yêu thích: ","this_movie":"phim này","del_confirm":"Xoá {name}?","del_fail":"Xoá thất bại: ","save_fail":"Lưu thất bại: ","ach_h":"MỞ KHOÁ THÀNH TỰU!","ach_title":"Danh hiệu:","ach_name":"\"Người yêu mèo\"","ach_ok":"Tuyệt!","lightbox_alt":"Poster toàn màn hình","lang_aria":"Language / Ngôn ngữ","nav_playground":"Playground","nav_chatground":"Chatground","nav_settings":"Cài đặt","music_title":"Music Hub","language_label":"Ngôn ngữ","language_desc":"Chọn ngôn ngữ hiển thị cho Playground. Lựa chọn sẽ được lưu trên thiết bị này.","theme_dark":"Kính tối","theme_light":"Kính sáng","theme_sage":"Kính Sage","saver_label":"Chế độ tiết kiệm","saver_on":"Bật","saver_off":"Tắt","search_clear":"Xóa tìm kiếm","sort_day-desc":"Ngày: mới → cũ","sort_day-asc":"Ngày: cũ → mới","active_filters":"Bộ lọc đang áp dụng","all_genres":"Tất cả thể loại","f_genre":"Lọc theo thể loại","stats_timeline":"📊 Thống kê · Dòng thời gian","select_delete":"☑ Chọn để xóa","selected_count":"Đã chọn {n} phim","select_visible":"Chọn phim đang hiển thị","deselect":"Bỏ chọn","delete_selected":"🗑 Xóa đã chọn","cancel":"Hủy","history_title":"📜 Lịch sử cập nhật","credits_title":"✨ Đóng góp cho dự án","update_history":"Xem lịch sử cập nhật →","tag_new":"Mới","tag_improved":"Cải tiến","tag_fixed":"Đã sửa","tag_removed":"Đã bỏ","latest":"Mới nhất","close":"Đóng","l_poster_url":"URL poster (HTTPS)","average_criteria":"⚖ Điền trung bình 6 tiêu chí","more_info":"Thông tin thêm (không bắt buộc)","day_order":"Day (số thứ tự ngày xem)","genres_label":"Thể loại (cách nhau bằng dấu phẩy)","platform_scores":"Điểm từ các nền tảng","stats_tab":"📊 Thống kê","timeline_tab":"🗓 Dòng thời gian","backup_json":"⬇ Sao lưu dữ liệu (JSON)","experts":"Chuyên gia","audience":"Khán giả","poster_url":"URL poster (TMDB hoặc ảnh HTTPS)","poster_upload":"Hoặc tải ảnh poster lên","score_detail":"Đánh giá chi tiết (0–100)","all_scores":"Tất cả mức điểm","empty_genre":"Tất cả thể loại","remove_filter":"Bỏ lọc","clear_all":"Xóa tất cả"},"zh":{"choose_layout":"选择界面","best_device":"★ 适合你的设备","update_title":"查看最新更新说明","open_pg":"打开 Playground","theme_title":"自定义主题","cat_title":"喵！点我！","dock_aria":"Playground 分类","dock_hint":"选择空间","nav_cinema":"电影","nav_music":"音乐","nav_books":"书籍","nav_gaming":"游戏","nav_sports":"体育","soon":"即将推出","soon_title":"即将推出","cinema_title":"电影评价","add_movie":"+ 添加电影","search_ph":"🔍 搜索电影名称或导演...","sort_aria":"电影排序","filter_btn":"筛选","filters":"⌁ 筛选条件","reset":"重置","close_filters":"关闭筛选","filters_aria":"电影筛选","f_country":"按国家筛选","f_decade":"按年代筛选","f_director":"按导演筛选","f_score":"按评分筛选","sort_newest":"最新添加","sort_score-desc":"评分：从高到低","sort_score-asc":"评分：从低到高","sort_year-desc":"年份：从新到旧","sort_year-asc":"年份：从旧到新","sort_title-asc":"片名：A → Z","sort_title-desc":"片名：Z → A","sort_director-asc":"导演：A → Z","sort_director-desc":"导演：Z → A","score_all":"所有评分","score_90-100":"90–100 分 · 杰出","score_80-90":"80–低于 90 分 · 很好","score_70-80":"70–低于 80 分 · 良好","score_60-70":"60–低于 70 分 · 一般","score_0-60":"0–低于 60 分 · 有待提高","card_fav_add":"添加到收藏","card_fav_remove":"取消收藏","card_edit":"编辑评价","card_delete":"删除评价","card_more":"更多选项","card_zoom":"点击查看大图","dir":"导演：","fav_only":"仅显示收藏","showing":"显示 {v}/{n} 部电影","empty_fav":"还没有收藏。点击电影上的 ♡ 即可添加收藏。","empty_filter":"没有符合当前筛选条件的电影。","empty_none":"还没有电影。点击“+ 添加电影”添加第一部电影！","load_err":"⚠️ 无法加载电影列表，请稍后重试。","sort_prefix":"排序：","all_countries":"所有国家","all_decades":"所有年代","all_directors":"所有导演","chat_soon":"即将推出...","chat_desc":"聊天功能正在开发中。","credits_h":"✨ 项目贡献","cr_ui":"界面与自定义","cr_ver":"版本","upd_badge":"最新更新！","upd_h":"✨ Release 0.3 更新","upd_body":"- 界面升级。🔥<br>- <b>Arch Menu → Floating Centre Dock。</b>🪟<br>- 优化 Liquid Glass 2.0，提升运行效率。👓<br>- 新增<b>分区筛选</b>功能。<br>- ‼️<b>正式</b>支持移动端界面。📱<br>","upd_ok":"知道了！","form_add":"✨ 添加新电影","form_edit":"✏️ 编辑电影评价","l_title":"片名","l_director":"导演","l_year":"年份","l_country":"国家","l_score":"评分（0.0–100.0）","l_poster":"海报图片","save_movie":"保存电影","saving":"正在保存...","img_read_err":"无法读取图片文件。","img_processing":"正在处理图片...","img_ready":"✓ 图片已就绪（约 {kb} KB）","img_keep":"留空即可保留当前图片。","fav_fail":"无法更新收藏：","this_movie":"这部电影","del_confirm":"确定删除 {name}？","del_fail":"删除失败：","save_fail":"保存失败：","ach_h":"解锁成就！","ach_title":"称号：","ach_name":"“猫咪爱好者”","ach_ok":"太棒了！","lightbox_alt":"全屏海报","lang_aria":"语言","nav_playground":"Playground","nav_chatground":"Chatground","nav_settings":"设置","music_title":"音乐中心","language_label":"语言","language_desc":"选择 Playground 的显示语言。你的选择将保存在此设备上。","theme_dark":"深色玻璃","theme_light":"浅色玻璃","theme_sage":"鼠尾草绿玻璃","saver_label":"性能节能模式","saver_on":"开启","saver_off":"关闭","search_clear":"清除搜索","sort_day-desc":"日期：从新到旧","sort_day-asc":"日期：从旧到新","active_filters":"当前筛选条件","all_genres":"所有类型","f_genre":"按类型筛选","stats_timeline":"📊 统计 · 时间线","select_delete":"☑ 选择删除","selected_count":"已选择 {n} 部电影","select_visible":"选择当前显示的电影","deselect":"清除选择","delete_selected":"🗑 删除所选项目","cancel":"取消","history_title":"📜 更新历史","credits_title":"✨ 鸣谢 · 项目贡献","update_history":"查看更新历史 →","tag_new":"新增","tag_improved":"改进","tag_fixed":"修复","tag_removed":"移除","latest":"最新","close":"关闭","l_poster_url":"海报网址（HTTPS）","average_criteria":"⚖ 六项标准平均分","more_info":"补充信息（可选）","day_order":"日期（观看顺序）","genres_label":"类型（用逗号分隔）","platform_scores":"其他平台评分","stats_tab":"📊 统计","timeline_tab":"🗓 时间线","backup_json":"⬇ 备份数据（JSON）","experts":"影评人","audience":"观众","poster_url":"海报网址（TMDB 或 HTTPS 图片）","poster_upload":"或上传海报图片","score_detail":"详细评价（0–100）","all_scores":"所有评分区间","empty_genre":"所有类型","remove_filter":"移除筛选","clear_all":"全部清除","crit_plot":"剧情 — 故事与编剧 (%)","comment_plot":"剧情评价","crit_character":"角色 — 人物与表演 (%)","comment_character":"角色评价","crit_visual":"视觉美学 (%)","comment_visual":"视觉美学评价","crit_audio":"听觉美学 (%)","comment_audio":"听觉美学评价","crit_theme":"主题 — 寓意与哲学 (%)","comment_theme":"主题评价","crit_legacy":"影响力 — 传承与影响 (%)","comment_legacy":"影响力评价","empty_score":"未评分可留空","write_comment":"填写此项评价...","platform_optional":"可选 · 请按各平台的评分标准填写","scale_10":"满分 10 分","scale_5":"满分 5 分","scale_percent":"百分比","scale_100_10":"满分 100 · 10","poster_hint":"使用图片网址可减少体积，无需将图片嵌入 Firestore。","credits_version":"版本"}};
+  const D = {"en":{"choose_layout":"Choose your layout","best_device":"★ Best for your device","update_title":"See the latest update notes","open_pg":"Open Playground","theme_title":"Customize theme","cat_title":"Meow! Click me!","dock_aria":"Playground categories","dock_hint":"CHOOSE A SPACE","nav_cinema":"Cinema","nav_music":"Music","nav_books":"Books","nav_gaming":"Gaming","nav_sports":"Sports","soon":"Soon","soon_title":"Coming soon","cinema_title":"Cinema Hub","add_movie":"+ Add Movie","search_ph":"🔍 Search movie title, director...","sort_aria":"Sort movies","filter_btn":"Filter","filters":"⌁ Filters","reset":"Reset","close_filters":"Close filters","filters_aria":"Cinema filters","f_country":"Filter by country","f_decade":"Filter by decade","f_director":"Filter by director","f_score":"Filter by score","sort_newest":"Newest added","sort_score-desc":"Score: high → low","sort_score-asc":"Score: low → high","sort_year-desc":"Year: newest first","sort_year-asc":"Year: oldest first","sort_title-asc":"Title: A → Z","sort_title-desc":"Title: Z → A","sort_director-asc":"Director: A → Z","sort_director-desc":"Director: Z → A","score_all":"All ratings","score_90-100":"90–100 points · Excellent","score_80-90":"80–under 90 points · Very good","score_70-80":"70–under 80 points · Good","score_60-70":"60–under 70 points · Average","score_0-60":"0–under 60 points · Below average","card_fav_add":"Add to Favorites","card_fav_remove":"Remove from Favorites","card_edit":"Edit review","card_delete":"Delete review","card_more":"More options","card_zoom":"Click to view full image","dir":"Dir:","fav_only":"Favorites only","showing":"Showing {v} of {n} movies","empty_fav":"No favorites yet. Tap ♡ on a movie to add it to Favorites.","empty_filter":"No movies match the current filters.","empty_none":"No movies yet. Tap \"+ Add Movie\" to add the first one!","load_err":"⚠️ Could not load the movie list. Please try again later.","sort_prefix":"Sort: ","all_countries":"All countries","all_decades":"All decades","all_directors":"All directors","chat_soon":"Coming soon...","chat_desc":"The chat feature is under construction.","credits_h":"✨ Project Contributions","cr_ui":"UI & customs","cr_ver":"Version","upd_badge":"Latest Update!","upd_h":"✨ Release 0.3 Update","upd_body":"- UI upgrades.🔥<br>- <b>Arch Menu → Floating Centre Dock.</b>🪟<br>- Liquid Glass 2.0 tuning for better performance.👓<br>- Added <b>per-section filters.</b><br>- ‼️<b>OFFICIAL</b> Mobile layout support.📱<br>","upd_ok":"Got it!","form_add":"✨ Add New Movie","form_edit":"✏️ Edit Movie Review","l_title":"Title","l_director":"Director","l_year":"Year","l_country":"Country","l_score":"Score (0.0 - 100.0)","l_poster":"Poster Image","save_movie":"Save Movie","saving":"Saving...","img_read_err":"Could not read the image file.","img_processing":"Processing image...","img_ready":"✓ Image ready (~{kb} KB)","img_keep":"Leave empty to keep the current image.","fav_fail":"Could not update Favorites: ","this_movie":"this movie","del_confirm":"Delete {name}?","del_fail":"Delete failed: ","save_fail":"Save failed: ","ach_h":"ACHIEVEMENT UNLOCKED!","ach_title":"Title:","ach_name":"\"Cats Lover\"","ach_ok":"Awesome!","lightbox_alt":"Fullscreen poster","lang_aria":"Language / Ngôn ngữ","nav_playground":"Playground","nav_chatground":"Chatground","nav_settings":"Settings","music_title":"Music Hub","language_label":"Language","language_desc":"Choose the Playground display language. Your choice is saved on this device.","theme_dark":"Dark Glass","theme_light":"Light Glass","theme_sage":"Sage Glass","saver_label":"Performance Saver","saver_on":"On","saver_off":"Off","search_clear":"Clear search","sort_day-desc":"Date: newest first","sort_day-asc":"Date: oldest first","active_filters":"Active filters","all_genres":"All genres","f_genre":"Filter by genre","stats_timeline":"📊 Statistics · Timeline","select_delete":"☑ Select to delete","selected_count":"{n} movies selected","select_visible":"Select visible movies","deselect":"Clear selection","delete_selected":"🗑 Delete selected","cancel":"Cancel","history_title":"📜 Update history","credits_title":"✨ Credits · Project Contributions","update_history":"View update history →","tag_new":"New","tag_improved":"Improved","tag_fixed":"Fixed","tag_removed":"Removed","latest":"Latest","close":"Close","l_poster_url":"Poster URL (HTTPS)","average_criteria":"⚖ Average 6 criteria","more_info":"Additional information (optional)","day_order":"Day (viewing order)","genres_label":"Genres (comma-separated)","platform_scores":"Scores from other platforms","stats_tab":"📊 Statistics","timeline_tab":"🗓 Timeline","backup_json":"⬇ Back up data (JSON)","experts":"Critics","audience":"Audience","poster_url":"Poster URL (TMDB or HTTPS image)","poster_upload":"Or upload a poster image","score_detail":"Detailed review (0–100)","all_scores":"All score ranges","empty_genre":"All genres","remove_filter":"Remove filter","clear_all":"Clear all","crit_plot":"Plot — Story & Screenwriting (%)","comment_plot":"Plot feedback","crit_character":"Character — Characters & Acting (%)","comment_character":"Character feedback","crit_visual":"Visual Aesthetics (%)","comment_visual":"Visual aesthetics feedback","crit_audio":"Audio Aesthetics (%)","comment_audio":"Audio aesthetics feedback","crit_theme":"Theme — Message & Philosophy (%)","comment_theme":"Theme feedback","crit_legacy":"Legacy — Legacy & Impact (%)","comment_legacy":"Legacy feedback","empty_score":"Leave blank if not rated","write_comment":"Write feedback for this criterion...","platform_optional":"Optional · enter scores using each platform’s scale","scale_10":"scale of 10","scale_5":"scale of 5","scale_percent":"percentage","scale_100_10":"scale of 100 · 10","poster_hint":"Using a URL keeps the poster lightweight instead of embedding the image in Firestore.","credits_version":"Version"},"vi":{"choose_layout":"Chọn giao diện","best_device":"★ Hợp với máy bạn","update_title":"Xem thông báo cập nhật mới nhất","open_pg":"Mở Playground","theme_title":"Tùy chỉnh giao diện","cat_title":"Meo! Bấm vào mình đi!","dock_aria":"Danh mục Playground","dock_hint":"CHỌN KHÔNG GIAN","nav_cinema":"Phim ảnh","nav_music":"Âm nhạc","nav_books":"Sách","nav_gaming":"Game","nav_sports":"Thể thao","soon":"Sắp có","soon_title":"Sắp ra mắt","cinema_title":"Cinema Hub","add_movie":"+ Thêm phim","search_ph":"🔍 Tìm tên phim, đạo diễn...","sort_aria":"Sắp xếp phim","filter_btn":"Lọc","filters":"⌁ Bộ lọc","reset":"Đặt lại","close_filters":"Đóng bộ lọc","filters_aria":"Bộ lọc phim","f_country":"Lọc theo quốc gia","f_decade":"Lọc theo thập niên","f_director":"Lọc theo đạo diễn","f_score":"Lọc theo điểm","sort_newest":"Mới thêm nhất","sort_score-desc":"Điểm: cao → thấp","sort_score-asc":"Điểm: thấp → cao","sort_year-desc":"Năm: mới nhất trước","sort_year-asc":"Năm: cũ nhất trước","sort_title-asc":"Tên phim: A → Z","sort_title-desc":"Tên phim: Z → A","sort_director-asc":"Đạo diễn: A → Z","sort_director-desc":"Đạo diễn: Z → A","score_all":"Mọi mức điểm","score_90-100":"90–100 điểm · Xuất sắc","score_80-90":"80–dưới 90 điểm · Rất tốt","score_70-80":"70–dưới 80 điểm · Tốt","score_60-70":"60–dưới 70 điểm · Trung bình","score_0-60":"0–dưới 60 điểm · Dưới trung bình","card_fav_add":"Thêm vào Yêu thích","card_fav_remove":"Bỏ khỏi Yêu thích","card_edit":"Sửa đánh giá","card_delete":"Xoá đánh giá","card_more":"Thêm tuỳ chọn","card_zoom":"Bấm để xem ảnh lớn","dir":"Đạo diễn:","fav_only":"Chỉ phim yêu thích","showing":"Hiển thị {v}/{n} phim","empty_fav":"Chưa có phim yêu thích. Hãy nhấn ♡ trên một bộ phim để thêm vào Yêu thích.","empty_filter":"Không tìm thấy phim phù hợp với bộ lọc hiện tại.","empty_none":"Chưa có phim nào. Bấm \"+ Thêm phim\" để thêm phim đầu tiên!","load_err":"⚠️ Không tải được danh sách phim. Vui lòng thử lại sau.","sort_prefix":"Sắp xếp: ","all_countries":"Tất cả quốc gia","all_decades":"Tất cả thập niên","all_directors":"Tất cả đạo diễn","chat_soon":"Sắp ra mắt...","chat_desc":"Tính năng trò chuyện đang trong quá trình xây dựng.","credits_h":"✨ Đóng góp cho dự án","cr_ui":"Giao diện, customs","cr_ver":"Phiên bản","upd_badge":"Bản cập nhật mới!","upd_h":"✨ Cập nhật Release 0.3","upd_body":"- Nâng cấp về giao diện.🔥<br>- <b>Arch Menu → Floating Centre Dock.</b>🪟<br>- Tối ưu hoá giao diện Liquid Glass 2.0 giúp cải thiện hiệu suất.👓<br>- Bổ sung <b>Filter theo từng mục.</b><br>- ‼️<b>CHÍNH THỨC</b> hỗ trợ giao diện Mobile.📱<br>","upd_ok":"Đã hiểu!","form_add":"✨ Thêm phim mới","form_edit":"✏️ Sửa đánh giá phim","l_title":"Tên phim","l_director":"Đạo diễn","l_year":"Năm","l_country":"Quốc gia","l_score":"Điểm (0.0 - 100.0)","l_poster":"Ảnh poster","save_movie":"Lưu phim","saving":"Đang lưu...","img_read_err":"Không đọc được file ảnh.","img_processing":"Đang xử lý ảnh...","img_ready":"✓ Ảnh sẵn sàng (~{kb} KB)","img_keep":"Để trống nếu muốn giữ ảnh hiện tại.","fav_fail":"Không thể cập nhật Yêu thích: ","this_movie":"phim này","del_confirm":"Xoá {name}?","del_fail":"Xoá thất bại: ","save_fail":"Lưu thất bại: ","ach_h":"MỞ KHOÁ THÀNH TỰU!","ach_title":"Danh hiệu:","ach_name":"\"Người yêu mèo\"","ach_ok":"Tuyệt!","lightbox_alt":"Poster toàn màn hình","lang_aria":"Language / Ngôn ngữ","nav_playground":"Playground","nav_chatground":"Chatground","nav_settings":"Cài đặt","music_title":"Music Hub","language_label":"Ngôn ngữ","language_desc":"Chọn ngôn ngữ hiển thị cho Playground. Lựa chọn sẽ được lưu trên thiết bị này.","theme_dark":"Kính tối","theme_light":"Kính sáng","theme_sage":"Kính Sage","saver_label":"Chế độ tiết kiệm","saver_on":"Bật","saver_off":"Tắt","search_clear":"Xóa tìm kiếm","sort_day-desc":"Ngày: mới → cũ","sort_day-asc":"Ngày: cũ → mới","active_filters":"Bộ lọc đang áp dụng","all_genres":"Tất cả thể loại","f_genre":"Lọc theo thể loại","stats_timeline":"📊 Thống kê · Dòng thời gian","select_delete":"☑ Chọn để xóa","selected_count":"Đã chọn {n} phim","select_visible":"Chọn phim đang hiển thị","deselect":"Bỏ chọn","delete_selected":"🗑 Xóa đã chọn","cancel":"Hủy","history_title":"📜 Lịch sử cập nhật","credits_title":"✨ Đóng góp cho dự án","update_history":"Xem lịch sử cập nhật →","tag_new":"Mới","tag_improved":"Cải tiến","tag_fixed":"Đã sửa","tag_removed":"Đã bỏ","latest":"Mới nhất","close":"Đóng","l_poster_url":"URL poster (HTTPS)","average_criteria":"⚖ Điền trung bình 6 tiêu chí","more_info":"Thông tin thêm (không bắt buộc)","day_order":"Day (số thứ tự ngày xem)","genres_label":"Thể loại (cách nhau bằng dấu phẩy)","platform_scores":"Điểm từ các nền tảng","stats_tab":"📊 Thống kê","timeline_tab":"🗓 Dòng thời gian","backup_json":"⬇ Sao lưu dữ liệu (JSON)","experts":"Chuyên gia","audience":"Khán giả","poster_url":"URL poster (TMDB hoặc ảnh HTTPS)","poster_upload":"Hoặc tải ảnh poster lên","score_detail":"Đánh giá chi tiết (0–100)","all_scores":"Tất cả mức điểm","empty_genre":"Tất cả thể loại","remove_filter":"Bỏ lọc","clear_all":"Xóa tất cả"},"zh":{"choose_layout":"选择界面","best_device":"★ 适合你的设备","update_title":"查看最新更新说明","open_pg":"打开 Playground","theme_title":"自定义主题","cat_title":"喵！点我！","dock_aria":"Playground 分类","dock_hint":"选择空间","nav_cinema":"电影","nav_music":"音乐","nav_books":"书籍","nav_gaming":"游戏","nav_sports":"体育","soon":"即将推出","soon_title":"即将推出","cinema_title":"Cinema Hub","add_movie":"+ 添加电影","search_ph":"🔍 搜索电影名称或导演...","sort_aria":"电影排序","filter_btn":"筛选","filters":"⌁ 筛选条件","reset":"重置","close_filters":"关闭筛选","filters_aria":"电影筛选","f_country":"按国家筛选","f_decade":"按年代筛选","f_director":"按导演筛选","f_score":"按评分筛选","sort_newest":"最新添加","sort_score-desc":"评分：从高到低","sort_score-asc":"评分：从低到高","sort_year-desc":"年份：从新到旧","sort_year-asc":"年份：从旧到新","sort_title-asc":"片名：A → Z","sort_title-desc":"片名：Z → A","sort_director-asc":"导演：A → Z","sort_director-desc":"导演：Z → A","score_all":"所有评分","score_90-100":"90–100 分 · 杰出","score_80-90":"80–低于 90 分 · 很好","score_70-80":"70–低于 80 分 · 良好","score_60-70":"60–低于 70 分 · 一般","score_0-60":"0–低于 60 分 · 有待提高","card_fav_add":"添加到收藏","card_fav_remove":"取消收藏","card_edit":"编辑评价","card_delete":"删除评价","card_more":"更多选项","card_zoom":"点击查看大图","dir":"导演：","fav_only":"仅显示收藏","showing":"显示 {v}/{n} 部电影","empty_fav":"还没有收藏。点击电影上的 ♡ 即可添加收藏。","empty_filter":"没有符合当前筛选条件的电影。","empty_none":"还没有电影。点击“+ 添加电影”添加第一部电影！","load_err":"⚠️ 无法加载电影列表，请稍后重试。","sort_prefix":"排序：","all_countries":"所有国家","all_decades":"所有年代","all_directors":"所有导演","chat_soon":"即将推出...","chat_desc":"聊天功能正在开发中。","credits_h":"✨ 项目贡献","cr_ui":"界面与自定义","cr_ver":"版本","upd_badge":"最新更新！","upd_h":"✨ Release 0.3 更新","upd_body":"- 界面升级。🔥<br>- <b>Arch Menu → Floating Centre Dock。</b>🪟<br>- 优化 Liquid Glass 2.0，提升运行效率。👓<br>- 新增<b>分区筛选</b>功能。<br>- ‼️<b>正式</b>支持移动端界面。📱<br>","upd_ok":"知道了！","form_add":"✨ 添加新电影","form_edit":"✏️ 编辑电影评价","l_title":"片名","l_director":"导演","l_year":"年份","l_country":"国家","l_score":"评分（0.0–100.0）","l_poster":"海报图片","save_movie":"保存电影","saving":"正在保存...","img_read_err":"无法读取图片文件。","img_processing":"正在处理图片...","img_ready":"✓ 图片已就绪（约 {kb} KB）","img_keep":"留空即可保留当前图片。","fav_fail":"无法更新收藏：","this_movie":"这部电影","del_confirm":"确定删除 {name}？","del_fail":"删除失败：","save_fail":"保存失败：","ach_h":"解锁成就！","ach_title":"称号：","ach_name":"“猫咪爱好者”","ach_ok":"太棒了！","lightbox_alt":"全屏海报","lang_aria":"语言","nav_playground":"Playground","nav_chatground":"Chatground","nav_settings":"设置","music_title":"音乐中心","language_label":"语言","language_desc":"选择 Playground 的显示语言。你的选择将保存在此设备上。","theme_dark":"深色玻璃","theme_light":"浅色玻璃","theme_sage":"鼠尾草绿玻璃","saver_label":"性能节能模式","saver_on":"开启","saver_off":"关闭","search_clear":"清除搜索","sort_day-desc":"日期：从新到旧","sort_day-asc":"日期：从旧到新","active_filters":"当前筛选条件","all_genres":"所有类型","f_genre":"按类型筛选","stats_timeline":"📊 统计 · 时间线","select_delete":"☑ 选择删除","selected_count":"已选择 {n} 部电影","select_visible":"选择当前显示的电影","deselect":"清除选择","delete_selected":"🗑 删除所选项目","cancel":"取消","history_title":"📜 更新历史","credits_title":"✨ 鸣谢 · 项目贡献","update_history":"查看更新历史 →","tag_new":"新增","tag_improved":"改进","tag_fixed":"修复","tag_removed":"移除","latest":"最新","close":"关闭","l_poster_url":"海报网址（HTTPS）","average_criteria":"⚖ 六项标准平均分","more_info":"补充信息（可选）","day_order":"日期（观看顺序）","genres_label":"类型（用逗号分隔）","platform_scores":"其他平台评分","stats_tab":"📊 统计","timeline_tab":"🗓 时间线","backup_json":"⬇ 备份数据（JSON）","experts":"影评人","audience":"观众","poster_url":"海报网址（TMDB 或 HTTPS 图片）","poster_upload":"或上传海报图片","score_detail":"详细评价（0–100）","all_scores":"所有评分区间","empty_genre":"所有类型","remove_filter":"移除筛选","clear_all":"全部清除","crit_plot":"剧情 — 故事与编剧 (%)","comment_plot":"剧情评价","crit_character":"角色 — 人物与表演 (%)","comment_character":"角色评价","crit_visual":"视觉美学 (%)","comment_visual":"视觉美学评价","crit_audio":"听觉美学 (%)","comment_audio":"听觉美学评价","crit_theme":"主题 — 寓意与哲学 (%)","comment_theme":"主题评价","crit_legacy":"影响力 — 传承与影响 (%)","comment_legacy":"影响力评价","empty_score":"未评分可留空","write_comment":"填写此项评价...","platform_optional":"可选 · 请按各平台的评分标准填写","scale_10":"满分 10 分","scale_5":"满分 5 分","scale_percent":"百分比","scale_100_10":"满分 100 · 10","poster_hint":"使用图片网址可减少体积，无需将图片嵌入 Firestore。","credits_version":"版本"}};
   const KEY = 'pow_playground_lang';
   let lang = null;
   try { lang = localStorage.getItem(KEY); } catch(e) {}
@@ -1753,6 +1874,49 @@ say(&#x27;POW&#x27;, &#x27;...&#x27;);
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const moviesRef = collection(db, "movies");
+    // ===== MUSIC HUB: ĐỒNG BỘ DANH SÁCH NHẠC (Firestore, collection "tracks") =====
+    // Khung studio không có Firebase nên trang chính lo việc đọc/ghi và gửi lại qua postMessage.
+    const tracksRef = collection(db, "tracks");
+    const studioFrame = document.querySelector('.pows-studio-frame');
+    const TRACK_KINDS = ['audio', 'youtube', 'spotify', 'soundcloud'];
+    const TRACK_EMBED_OK = /^https:\/\/(www\.youtube\.com|open\.spotify\.com|w\.soundcloud\.com)\//;
+    let tracksCache = [], tracksLoaded = false;
+    function cleanTrack(t) {
+        if (!t || typeof t !== 'object') return null;
+        const src = String(t.src || '').trim(), kind = String(t.kind || '');
+        if (!/^https?:\/\//i.test(src) || src.length > 1000 || !TRACK_KINDS.includes(kind)) return null;
+        const embed = t.embed ? String(t.embed) : '';
+        if (embed && (!TRACK_EMBED_OK.test(embed) || embed.length > 1000)) return null;
+        return { title: String(t.title || '').trim().slice(0, 200), artist: String(t.artist || '').trim().slice(0, 200), src, kind, embed };
+    }
+    const postToStudio = (msg) => { try { studioFrame?.contentWindow?.postMessage(msg, '*'); } catch (e) {} };
+    const pushTracks = () => { if (tracksLoaded) postToStudio({ type: 'POW_TRACKS_SYNC', tracks: tracksCache }); };
+    onSnapshot(query(tracksRef, orderBy("timestamp", "asc")), (snap) => {
+        tracksCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        tracksLoaded = true;
+        pushTracks();
+    }, (err) => console.error('Music sync error:', err));
+    window.addEventListener('message', async (e) => {
+        if (!studioFrame || e.source !== studioFrame.contentWindow || !e.data || typeof e.data !== 'object') return;
+        const d = e.data;
+        try {
+            if (d.type === 'POW_STUDIO_READY') pushTracks();
+            else if (d.type === 'POW_TRACK_ADD') {
+                const t = cleanTrack(d.track);
+                if (!t) throw new Error('invalid track');
+                await addDoc(tracksRef, { ...t, timestamp: Date.now() });
+            } else if (d.type === 'POW_TRACK_DELETE' && typeof d.id === 'string' && d.id) {
+                await deleteDoc(doc(db, "tracks", d.id));
+            } else if (d.type === 'POW_TRACKS_MIGRATE' && Array.isArray(d.tracks)) {
+                const have = new Set(tracksCache.map(t => t.src)), base = Date.now();
+                const items = d.tracks.slice(0, 200).map(cleanTrack).filter(t => t && !have.has(t.src));
+                await Promise.all(items.map((t, i) => addDoc(tracksRef, { ...t, timestamp: base + i })));
+            }
+        } catch (err) {
+            console.error('Music sync failed:', err);
+            postToStudio({ type: 'POW_TRACK_ERROR' });
+        }
+    });
     // ===== HẰNG SỐ =====
     const THEME_KEY = 'pow_playground_theme_choice';
     const CAT_KEY = 'pow_cat_clicks';
